@@ -1,0 +1,56 @@
+{
+  "files": {
+    "testing": {
+      "rows": 188967,
+      "hosts": 1,
+      "sus": 171459,
+      "evil": 158432
+    },
+    "training": {
+      "rows": 763144,
+      "hosts": 8,
+      "sus": 1269,
+      "evil": 0
+    },
+    "validation": {
+      "rows": 188967,
+      "hosts": 4,
+      "sus": 786,
+      "evil": 0
+    }
+  },
+  "raw_rows": 1141078,
+  "raw_sus": 173514,
+  "raw_sus_rate": 0.15206147169606285,
+  "missing_cells": 0,
+  "blank_string_cells": 0,
+  "exact_duplicate_rows_all_used_columns": 1,
+  "eventId_eventName_one_to_one": true,
+  "evil_without_sus": 0,
+  "empty_stack_rows": 843018,
+  "feature_columns": [
+    "processId",
+    "parentProcessId",
+    "userId",
+    "mountNamespace",
+    "processName",
+    "eventId",
+    "argsNum",
+    "returnValue",
+    "stackDepth",
+    "returnSign",
+    "isOSProcess",
+    "isOSParent",
+    "isSystemUser",
+    "isDefaultMount"
+  ],
+  "feature_groups": 44201,
+  "feature_duplicate_rows": 1096877,
+  "conflicting_groups": 16,
+  "rows_in_conflicting_groups": 60,
+  "main_rows": 44217,
+  "main_sus": 4420,
+  "main_sus_rate": 0.09996155324875049,
+  "dedup_policy": "unique (14 features, sus); conflicting labels kept; split/CV grouped by feature_group",
+  "exact_duplicate_rows_all_16_columns": 0
+}

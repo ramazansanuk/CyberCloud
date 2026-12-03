@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- CyberCloud ---
+# Ham ve işlenmiş veri GitHub'a yüklenmez (100 MB sınırı); README'deki talimatla indirilir.
+data/raw/
+data/processed/
+*.csv
+*.zip
+# Kimlik bilgileri
+kaggle.json
+access_token
+.kaggle/
