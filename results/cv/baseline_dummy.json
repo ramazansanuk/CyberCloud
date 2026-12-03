@@ -1,0 +1,71 @@
+{
+  "model": "DummyClassifier(strategy='most_frequent')",
+  "data": "main (deduplicated) \u2014 training set only, shared group folds",
+  "threshold": 0.5,
+  "per_fold": [
+    {
+      "katman": 0,
+      "val_satir": 7075,
+      "val_pozitif_orani": 0.09992932862190813,
+      "pr_auc": 0.09992932862190813,
+      "f1": 0.0,
+      "recall": 0.0,
+      "precision": 0.0,
+      "accuracy": 0.9000706713780918
+    },
+    {
+      "katman": 1,
+      "val_satir": 7075,
+      "val_pozitif_orani": 0.09992932862190813,
+      "pr_auc": 0.09992932862190813,
+      "f1": 0.0,
+      "recall": 0.0,
+      "precision": 0.0,
+      "accuracy": 0.9000706713780918
+    },
+    {
+      "katman": 2,
+      "val_satir": 7076,
+      "val_pozitif_orani": 0.10005652911249294,
+      "pr_auc": 0.10005652911249294,
+      "f1": 0.0,
+      "recall": 0.0,
+      "precision": 0.0,
+      "accuracy": 0.899943470887507
+    },
+    {
+      "katman": 3,
+      "val_satir": 7074,
+      "val_pozitif_orani": 0.09994345490528697,
+      "pr_auc": 0.09994345490528697,
+      "f1": 0.0,
+      "recall": 0.0,
+      "precision": 0.0,
+      "accuracy": 0.900056545094713
+    },
+    {
+      "katman": 4,
+      "val_satir": 7074,
+      "val_pozitif_orani": 0.09994345490528697,
+      "pr_auc": 0.09994345490528697,
+      "f1": 0.0,
+      "recall": 0.0,
+      "precision": 0.0,
+      "accuracy": 0.900056545094713
+    }
+  ],
+  "mean": {
+    "pr_auc": 0.09996041923337665,
+    "f1": 0.0,
+    "recall": 0.0,
+    "precision": 0.0,
+    "accuracy": 0.9000395807666234
+  },
+  "std": {
+    "pr_auc": 5.4189339269334664e-05,
+    "f1": 0.0,
+    "recall": 0.0,
+    "precision": 0.0,
+    "accuracy": 5.4189339269330686e-05
+  }
+}

@@ -1,0 +1,502 @@
+{
+  "scope": "training groups only (set == 'train'); no target-related statistics",
+  "rows": {
+    "full_train": 943954,
+    "main_train": 35374
+  },
+  "example_rule": "first row of labelled_training_data.csv (smallest source_row) in a training group with stackDepth > 0",
+  "example_source": {
+    "file": "labelled_training_data.csv",
+    "source_row": 0
+  },
+  "example_raw": {
+    "timestamp": 1809.495787,
+    "processId": 381,
+    "threadId": 7337,
+    "parentProcessId": 1,
+    "userId": 100,
+    "mountNamespace": 4026532231,
+    "processName": "close",
+    "hostName": "ip-10-100-1-120",
+    "eventId": 157,
+    "eventName": "prctl",
+    "stackAddresses": "[140662171848350, 11649800180280676]",
+    "argsNum": 5,
+    "returnValue": 0,
+    "args": "[{'name': 'option', 'type': 'int', 'value': 'PR_SET_NAME'}, {'name': 'arg2', 'type': 'unsigned long', 'value': 94819493392601}, {'name': 'arg3', 'type': 'unsigned long', 'value': 94819493392601}, {'name': 'arg4', 'type': 'unsigned long', 'value': 140662171848350}, {'name': 'arg5', 'type': 'unsigned long', 'value': 140662156379904}]",
+    "sus": 1,
+    "evil": 0
+  },
+  "example_derived": {
+    "stackDepth": 2,
+    "returnSign": 0,
+    "isOSProcess": 0,
+    "isOSParent": 1,
+    "isSystemUser": 1,
+    "isDefaultMount": 0,
+    "feature_group": 926,
+    "source_file": "training",
+    "source_row": 0
+  },
+  "example_main": {
+    "row_id": 926,
+    "processId": 381,
+    "parentProcessId": 1,
+    "userId": 100,
+    "mountNamespace": 4026532231,
+    "processName": "close",
+    "eventId": 157,
+    "argsNum": 5,
+    "returnValue": 0,
+    "stackDepth": 2,
+    "returnSign": 0,
+    "isOSProcess": 0,
+    "isOSParent": 1,
+    "isSystemUser": 1,
+    "isDefaultMount": 0,
+    "sus": 1,
+    "feature_group": 926,
+    "eventName": "prctl",
+    "n_events": 1,
+    "n_evil": 0,
+    "n_hosts": 1,
+    "n_source_files": 1,
+    "group_size": 1,
+    "label_conflict": false,
+    "set": "train",
+    "cv_fold": 1
+  },
+  "full_train": {
+    "source_file": {
+      "dtype": "category",
+      "n_unique": 3,
+      "values": [
+        "testing",
+        "training",
+        "validation"
+      ]
+    },
+    "source_row": {
+      "dtype": "int64",
+      "n_unique": 650361,
+      "min": 0,
+      "max": 763143
+    },
+    "timestamp": {
+      "dtype": "float64",
+      "n_unique": 943512,
+      "min": 124.439221,
+      "max": 3954.587643
+    },
+    "processId": {
+      "dtype": "int32",
+      "n_unique": 592,
+      "min": 1,
+      "max": 8619
+    },
+    "parentProcessId": {
+      "dtype": "int32",
+      "n_unique": 257,
+      "min": 0,
+      "max": 7672
+    },
+    "userId": {
+      "dtype": "int32",
+      "n_unique": 8,
+      "min": 0,
+      "max": 1001,
+      "values": [
+        0,
+        100,
+        101,
+        102,
+        103,
+        109,
+        1000,
+        1001
+      ]
+    },
+    "mountNamespace": {
+      "dtype": "int64",
+      "n_unique": 6,
+      "min": 4026531840,
+      "max": 4026532288,
+      "values": [
+        4026531840,
+        4026532217,
+        4026532229,
+        4026532231,
+        4026532232,
+        4026532288
+      ]
+    },
+    "processName": {
+      "dtype": "string",
+      "n_unique": 227
+    },
+    "hostName": {
+      "dtype": "string",
+      "n_unique": 12,
+      "values": [
+        "ip-10-100-1-120",
+        "ip-10-100-1-129",
+        "ip-10-100-1-165",
+        "ip-10-100-1-169",
+        "ip-10-100-1-173",
+        "ip-10-100-1-217",
+        "ip-10-100-1-28",
+        "ip-10-100-1-34",
+        "ip-10-100-1-55",
+        "ip-10-100-1-57",
+        "ip-10-100-1-79",
+        "ubuntu"
+      ]
+    },
+    "eventId": {
+      "dtype": "int32",
+      "n_unique": 45,
+      "min": 2,
+      "max": 1010
+    },
+    "eventName": {
+      "dtype": "string",
+      "n_unique": 45
+    },
+    "argsNum": {
+      "dtype": "int16",
+      "n_unique": 6,
+      "min": 0,
+      "max": 5,
+      "values": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "returnValue": {
+      "dtype": "int64",
+      "n_unique": 1174,
+      "min": -115,
+      "max": 32768
+    },
+    "sus": {
+      "dtype": "int8",
+      "n_unique": 2,
+      "min": 0,
+      "max": 1,
+      "values": [
+        0,
+        1
+      ]
+    },
+    "evil": {
+      "dtype": "int8",
+      "n_unique": 2,
+      "min": 0,
+      "max": 1,
+      "values": [
+        0,
+        1
+      ]
+    },
+    "stackDepth": {
+      "dtype": "int16",
+      "n_unique": 18,
+      "min": 0,
+      "max": 20
+    },
+    "returnSign": {
+      "dtype": "int8",
+      "n_unique": 3,
+      "min": -1,
+      "max": 1,
+      "values": [
+        -1,
+        0,
+        1
+      ]
+    },
+    "isOSProcess": {
+      "dtype": "int8",
+      "n_unique": 2,
+      "min": 0,
+      "max": 1,
+      "values": [
+        0,
+        1
+      ]
+    },
+    "isOSParent": {
+      "dtype": "int8",
+      "n_unique": 2,
+      "min": 0,
+      "max": 1,
+      "values": [
+        0,
+        1
+      ]
+    },
+    "isSystemUser": {
+      "dtype": "int8",
+      "n_unique": 2,
+      "min": 0,
+      "max": 1,
+      "values": [
+        0,
+        1
+      ]
+    },
+    "isDefaultMount": {
+      "dtype": "int8",
+      "n_unique": 2,
+      "min": 0,
+      "max": 1,
+      "values": [
+        0,
+        1
+      ]
+    },
+    "feature_group": {
+      "dtype": "int32",
+      "n_unique": 35361,
+      "min": 0,
+      "max": 44200
+    }
+  },
+  "main_train": {
+    "row_id": {
+      "dtype": "int64",
+      "n_unique": 35374,
+      "min": 0,
+      "max": 44216
+    },
+    "processId": {
+      "dtype": "int32",
+      "n_unique": 592,
+      "min": 1,
+      "max": 8619
+    },
+    "parentProcessId": {
+      "dtype": "int32",
+      "n_unique": 257,
+      "min": 0,
+      "max": 7672
+    },
+    "userId": {
+      "dtype": "int32",
+      "n_unique": 8,
+      "min": 0,
+      "max": 1001,
+      "values": [
+        0,
+        100,
+        101,
+        102,
+        103,
+        109,
+        1000,
+        1001
+      ]
+    },
+    "mountNamespace": {
+      "dtype": "int64",
+      "n_unique": 6,
+      "min": 4026531840,
+      "max": 4026532288,
+      "values": [
+        4026531840,
+        4026532217,
+        4026532229,
+        4026532231,
+        4026532232,
+        4026532288
+      ]
+    },
+    "processName": {
+      "dtype": "string",
+      "n_unique": 227
+    },
+    "eventId": {
+      "dtype": "int32",
+      "n_unique": 45,
+      "min": 2,
+      "max": 1010
+    },
+    "argsNum": {
+      "dtype": "int16",
+      "n_unique": 6,
+      "min": 0,
+      "max": 5,
+      "values": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "returnValue": {
+      "dtype": "int64",
+      "n_unique": 1174,
+      "min": -115,
+      "max": 32768
+    },
+    "stackDepth": {
+      "dtype": "int16",
+      "n_unique": 18,
+      "min": 0,
+      "max": 20
+    },
+    "returnSign": {
+      "dtype": "int8",
+      "n_unique": 3,
+      "min": -1,
+      "max": 1,
+      "values": [
+        -1,
+        0,
+        1
+      ]
+    },
+    "isOSProcess": {
+      "dtype": "int8",
+      "n_unique": 2,
+      "min": 0,
+      "max": 1,
+      "values": [
+        0,
+        1
+      ]
+    },
+    "isOSParent": {
+      "dtype": "int8",
+      "n_unique": 2,
+      "min": 0,
+      "max": 1,
+      "values": [
+        0,
+        1
+      ]
+    },
+    "isSystemUser": {
+      "dtype": "int8",
+      "n_unique": 2,
+      "min": 0,
+      "max": 1,
+      "values": [
+        0,
+        1
+      ]
+    },
+    "isDefaultMount": {
+      "dtype": "int8",
+      "n_unique": 2,
+      "min": 0,
+      "max": 1,
+      "values": [
+        0,
+        1
+      ]
+    },
+    "sus": {
+      "dtype": "int8",
+      "n_unique": 2,
+      "min": 0,
+      "max": 1,
+      "values": [
+        0,
+        1
+      ]
+    },
+    "feature_group": {
+      "dtype": "int32",
+      "n_unique": 35361,
+      "min": 0,
+      "max": 44200
+    },
+    "eventName": {
+      "dtype": "string",
+      "n_unique": 45
+    },
+    "n_events": {
+      "dtype": "int64",
+      "n_unique": 486,
+      "min": 1,
+      "max": 142401
+    },
+    "n_evil": {
+      "dtype": "int64",
+      "n_unique": 54,
+      "min": 0,
+      "max": 142401
+    },
+    "n_hosts": {
+      "dtype": "int64",
+      "n_unique": 11,
+      "min": 1,
+      "max": 11,
+      "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "n_source_files": {
+      "dtype": "int64",
+      "n_unique": 3,
+      "min": 1,
+      "max": 3,
+      "values": [
+        1,
+        2,
+        3
+      ]
+    },
+    "group_size": {
+      "dtype": "int32",
+      "n_unique": 486,
+      "min": 1,
+      "max": 142401
+    },
+    "label_conflict": {
+      "dtype": "bool",
+      "n_unique": 2,
+      "values": [
+        false,
+        true
+      ]
+    },
+    "set": {
+      "dtype": "str",
+      "n_unique": 1,
+      "values": [
+        "train"
+      ]
+    },
+    "cv_fold": {
+      "dtype": "int8",
+      "n_unique": 5,
+      "min": 0,
+      "max": 4,
+      "values": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  }
+}
