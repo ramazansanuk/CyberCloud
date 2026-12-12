@@ -1,0 +1,26 @@
+# Her pull request'te ve main'e her gönderimde testleri çalıştırır.
+# Testler; sızıntı korumalarını, ön işleyicileri ve ortak katman dosyasının değişmediğini denetler.
+# Paketler requirements.txt'teki sabit sürümlerle kurulur (ortak sonuçlar için şart).
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Paketleri kur
+        run: pip install -r requirements.txt
+      - name: Testleri çalıştır
+        run: python -m unittest discover tests -v

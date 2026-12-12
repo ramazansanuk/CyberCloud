@@ -1,0 +1,5 @@
+# İkili dosyalarda satır sonu dönüşümü yapılmaz (katman dosyasının parmak izi bozulmasın).
+*.parquet binary
+*.png binary
+*.pdf binary
+*.mp4 binary
