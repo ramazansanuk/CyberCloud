@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.evaluate import SPLITS_PATH, attach_splits, check_no_group_leakage, cv_folds  # noqa: E402
-from src.features import FEATURES, ablation_inputs, model_inputs  # noqa: E402
+from src.features import (FEATURES, MODEL_FEATURES, PROCESS_ID_FEATURES, ablation_inputs,  # noqa: E402
+                          model_inputs)
 
 
 def toy_frame(n=20):
@@ -27,8 +28,21 @@ def toy_frame(n=20):
 
 
 class ModelInputsTest(unittest.TestCase):
-    def test_default_returns_exactly_features(self):
-        self.assertEqual(list(model_inputs(toy_frame()).columns), FEATURES)
+    def test_default_returns_exactly_model_features(self):
+        self.assertEqual(list(model_inputs(toy_frame()).columns), MODEL_FEATURES)
+        self.assertEqual(len(MODEL_FEATURES), 12)
+
+    def test_feature_lists(self):
+        # FEATURES (14) tekilleştirme/grup anahtarıdır ve değişmez; ana model girdileri süreç numaralarını içermez
+        self.assertEqual(len(FEATURES), 14)
+        self.assertEqual(MODEL_FEATURES, [c for c in FEATURES if c not in PROCESS_ID_FEATURES])
+
+    def test_rejects_process_ids_in_main_model(self):
+        for col in PROCESS_ID_FEATURES:
+            with self.subTest(col=col), self.assertRaises(ValueError):
+                model_inputs(toy_frame(), MODEL_FEATURES + [col])
+        with self.assertRaises(ValueError):
+            model_inputs(toy_frame(), FEATURES)
 
     def test_subset_allowed(self):
         self.assertEqual(list(model_inputs(toy_frame(), ["argsNum", "eventId"]).columns), ["argsNum", "eventId"])
@@ -37,7 +51,7 @@ class ModelInputsTest(unittest.TestCase):
         for col in ["hostName", "timestamp", "eventName", "args", "threadId", "source_row", "evil", "sus",
                     "feature_group", "n_events", "tanimsiz_sutun"]:
             with self.subTest(col=col), self.assertRaises(ValueError):
-                model_inputs(toy_frame(), FEATURES + [col])
+                model_inputs(toy_frame(), MODEL_FEATURES + [col])
 
     def test_rejects_duplicates(self):
         with self.assertRaises(ValueError):
@@ -50,9 +64,14 @@ class AblationInputsTest(unittest.TestCase):
         self.assertNotIn("processName", cols)
         self.assertEqual(cols[-1], "hostName")
 
+    def test_process_ids_only_through_ablation(self):
+        cols = list(ablation_inputs(toy_frame(), add=PROCESS_ID_FEATURES).columns)
+        self.assertEqual(cols, MODEL_FEATURES + PROCESS_ID_FEATURES)
+
     def test_rejects_meta_and_unknown(self):
         for kwargs in [{"add": ["evil"]}, {"add": ["eventName"]}, {"add": ["feature_group"]},
-                       {"drop": ["hostName"]}, {"drop": ["yok"]}]:
+                       {"drop": ["hostName"]}, {"drop": ["yok"]}, {"drop": ["processId"]},
+                       {"add": ["processId", "processId"]}]:
             with self.subTest(**kwargs), self.assertRaises(ValueError):
                 ablation_inputs(toy_frame(), **kwargs)
 

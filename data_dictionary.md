@@ -33,8 +33,9 @@ olmadığını bu olayın kendi özniteliklerinden tahmin etmektir.
   büyük" değildir; ortalamaları da anlamsızdır. Bu yüzden ölçüm düzeyleri **nominal**dir. Kimlik numaraları bu belgede
   binlik ayırıcı olmadan yazıldı.
 - **Saklamak ile modele vermek aynı şey değildir.** Bir sütunun işlenmiş dosyalarda bulunması, onun model girdisi
-  olduğu anlamına gelmez. Model girdileri yalnızca `src/features.py` içindeki `FEATURES` listesindeki 14 sütundur;
-  `model_inputs()` bu listenin dışındaki her sütunu reddeder.
+  olduğu anlamına gelmez. Ana model girdileri yalnızca `src/features.py` içindeki `MODEL_FEATURES` listesindeki 12
+  sütundur; `model_inputs()` bu listenin dışındaki her sütunu reddeder. `FEATURES` (14 sütun) tekilleştirme ve grup
+  anahtarıdır; farkı süreç numaralarıdır (`processId`, `parentProcessId`), bunlar yalnızca ablation'da denenir.
 
 **Rol etiketleri:** **Girdi** (ana modele girer) · **Türetme kaynağı** (yalnızca bir öznitelik türetmek için okunur)
 · **Ablation** (yalnızca ek denemede) · **Hedef** · **Sızıntı** (hedefi açığa vurduğu için asla girdi olmaz) ·
@@ -50,9 +51,9 @@ Sıra, CSV dosyasındaki sıradır. "Değerler" sütunu eğitim gruplarında gö
 | Sütun | Anlam [1, Tablo 3] | Anlamsal tür · ölçüm düzeyi | Birim / değerler (eğitim) | Saklama | Örnek | Rol | Gerekçe |
 |---|---|---|---|---|---|---|---|
 | `timestamp` | Sistemin açılışından bu yana geçen süre | Zaman · oran ölçeği (sıfır = açılış anı) | Saniye; 124,4–3.954,6 | `float64` | 1809.495787 | Ablation | Her sunucunun açılış anı farklı, bu yüzden sunucular arasında karşılaştırılamaz. Sunucu ve saldırı zamanını taşıyabilir; ana modele girmez. |
-| `processId` | Kaydı üreten sürecin numarası | Kategorik · nominal (kimlik) | 592 farklı değer; 1–8619 | `int32` | 381 | Girdi (LR hariç) · türetme kaynağı | Makaleye göre 0, 1, 2 işletim sistemine ayrılmış, diğer numaralar süreç açılırken rastgele verilir [1, Ek A]. LR'ye yalnızca `isOSProcess` girer. |
+| `processId` | Kaydı üreten sürecin numarası | Kategorik · nominal (kimlik) | 592 farklı değer; 1–8619 | `int32` | 381 | Türetme kaynağı · ablation | Makaleye göre 0, 1, 2 işletim sistemine ayrılmış, diğer numaralar süreç açılırken rastgele verilir [1, Ek A]. Ana modele girmez (karar 12.12.2026): numara olayın değil, o oturumdaki sürecin etiketi. Modele yalnızca `isOSProcess` girer. |
 | `threadId` | Kaydı üreten iş parçacığının numarası | Kategorik · nominal (kimlik) | Okunmadı | `int64` (CSV) | 7337 | Kullanılmaz | Rastgele kimlik; makale de yararlı bulmamış [1, Ek A]. |
-| `parentProcessId` | Kaydı üreten sürecin üst (ebeveyn) sürecinin numarası | Kategorik · nominal (kimlik) | 257 farklı değer; 0–7672 | `int32` | 1 | Girdi (LR hariç) · türetme kaynağı | `processId` ile aynı mantık; LR'ye yalnızca `isOSParent` girer. |
+| `parentProcessId` | Kaydı üreten sürecin üst (ebeveyn) sürecinin numarası | Kategorik · nominal (kimlik) | 257 farklı değer; 0–7672 | `int32` | 1 | Türetme kaynağı · ablation | `processId` ile aynı mantık ve aynı karar; modele yalnızca `isOSParent` girer. |
 | `userId` | Kaydı üreten kullanıcının oturum kimliği | Kategorik · nominal (kimlik); 1000 eşiği anlamlı | 8 değer: 0, 100, 101, 102, 103, 109, 1000, 1001 | `int32` | 100 | Girdi · türetme kaynağı | Linux'ta işletim sistemi etkinliği < 1000, oturum açan kullanıcılar ≥ 1000 [1, Ek A]. Etiketleme kuralıyla bağı için bkz. §5. |
 | `mountNamespace` | Sürecin hangi bağlama (mount) kısıtlamaları içinde çalıştığı | Kategorik · nominal (kimlik) | 6 değer: 4026531840, 4026532217, 4026532229, 4026532231, 4026532232, 4026532288 | `int64` | 4026532231 | Girdi · türetme kaynağı | En yaygın değer 4026531840'tır ve `userId` ≥ 1000 olan bütün kayıtlarda bu değer görülür [1, Ek A]. Diğer değerlerin anlamı doğrulanamadı. |
 | `processName` | Çalıştırılan komutun adı | Kategorik · nominal (metin) | 227 farklı değer; 1–15 karakter [1, Ek A] | `string` | close | Girdi · ablation (çıkarılarak) | Makaleye göre elle incelemede en kritik alanlardan biri. Saldırgan bu adı değiştirebilir [1, Ek A]; ayrıca bazı adlar tek saldırıya özgü olabilir. Bu yüzden çıkarılarak da denenir. |
@@ -88,9 +89,9 @@ kod: `src/features.py`, `add_derived_features()`.
 | `isSystemUser` | `userId` | `userId` < 1000 ise 1 | İkili · nominal | 0, 1 | `int8` | 1 | Girdi. İşletim sistemi kullanıcısı ile oturum açan kullanıcıyı ayırır. |
 | `isDefaultMount` | `mountNamespace` | `mountNamespace` = 4026531840 ise 1 | İkili · nominal | 0, 1 | `int8` | 0 | Girdi. Makale de bu ikili eşlemeyi kullanmış. |
 
-Model girdilerinin tamamı (14): `processId`, `parentProcessId`, `userId`, `mountNamespace`, `processName`, `eventId`,
-`argsNum`, `returnValue` ve yukarıdaki 6 türetilmiş öznitelik. Lojistik regresyon `processId` ve `parentProcessId`
-sütunlarını almaz (notebook 3, §3.2).
+Ana model girdilerinin tamamı (12, `MODEL_FEATURES`): `userId`, `mountNamespace`, `processName`, `eventId`, `argsNum`,
+`returnValue` ve yukarıdaki 6 türetilmiş öznitelik. `processId` ve `parentProcessId` tekilleştirme anahtarında (14
+sütunluk `FEATURES`) kalır ama hiçbir ana modele girmez; yalnızca ablation'da denenir (karar 12.12.2026, notebook 1 §1.7).
 
 ## 3. Yardımcı sütunlar
 
@@ -123,7 +124,7 @@ girdi olması zaten sızıntı olurdu (`n_evil`, `label_conflict`).
 
 | Sütun grubu | Ham CSV | `full.parquet` | `main.parquet` | Model girdisi |
 |---|---|---|---|---|
-| 8 ham öznitelik (`processId` … `returnValue`) | var | var | var | **evet** (LR'de `processId`, `parentProcessId` hariç) |
+| 8 ham öznitelik (`processId` … `returnValue`) | var | var | var | **evet**, `processId` ve `parentProcessId` hariç (yalnızca ablation) |
 | 6 türetilmiş öznitelik | yok | var | var | **evet** |
 | `sus` | var | var | var | hayır (hedef) |
 | `evil` | var | var | yok (`n_evil` var) | hayır (sızıntı) |

@@ -72,6 +72,12 @@ GitHub 100 MB üstü dosyaları reddeder; README'de indirme talimatı yeterlidir
 | Tarih / metin / diğer | 3 | timestamp, args, stackAddresses |
 | Hedef | 1 | sus |
 
+**Karar (12.12.2026; Ece önerdi, Ramazan onayladı):** `processId` ve `parentProcessId` **ana modele girmez.** 14 sütun
+(`FEATURES`) tekilleştirme ve grup anahtarı olarak kalır (katman dosyası buna bağlı); ana model girdileri
+`MODEL_FEATURES` = 12 sütun. Gerekçe: 0, 1, 2 dışındaki numaralar süreç açılırken verilir; olayın değil oturumun
+etiketidir. Anlamlı kısmı `isOSProcess` / `isOSParent` ile modelde. Numaralı modeller yalnızca ablation. Öneriden
+sapma olarak raporlanır; karar Ece'nin ön denemesinde doğdu (denetim kaydı) ve yeni skorlara bakılarak geri alınmaz.
+
 ### 3.2 Dışarıda bırakılacak sütunlar
 - **evil: hiçbir zaman kullanılmaz.** Doğrudan sızıntıdır; evil = 1 olan her kayıt sus = 1'dir.
 - **threadId** (rastgele kimlik) ve **args** (yapılandırılmamış liste) kullanılmaz. stackAddresses yalnızca stackDepth türetmek için kullanılır.
@@ -80,6 +86,7 @@ GitHub 100 MB üstü dosyaları reddeder; README'de indirme talimatı yeterlidir
   ⚠ Öneri metnindeki "yalnızca hostName ile F1 ≈ 0,95 (precision ≈ 0,907, recall ≈ 0,988)" sayısının kaynağı
   **belirsiz**; doğrulanmış bulgu olarak **kullanılmaz** (bkz. `reports/test_bagimsizligi_denetimi.md`).
 - **processName** eklenip çıkarılarak denenir (ablation).
+- **processId / parentProcessId** ana modele girmez (§3.1 kararı); yalnızca ablation (`ablation_inputs(add=PROCESS_ID_FEATURES)`).
 
 ### 3.3 Modeller ve sorumlular
 | Model | sklearn | Neden | Sorumlu |
@@ -184,23 +191,30 @@ ikisinin** karşılaştırılmasını ister. LR ve DT bu şartı karşılar; RF 
    Sonuç üretilene kadar "tekrarlar skoru şişirir" yalnızca risk olarak yazılır.
    **Ertelendi (02.12.2026, ekip kararı):** model notebook'ları hazır olunca, önce eğitim içindeki CV'de yapılacak;
    final test kümesi yalnızca seçilen modelin son değerlendirmesinde kullanılır.
-7. **Sızıntı korumaları (Codex incelemesi, 02.12.2026):** `model_inputs()` izin listesiyle çalışır (FEATURES dışı her
-   sütun reddedilir); ablation yalnızca `ablation_inputs(drop, add)` ile (add ⊆ {hostName, timestamp});
-   `cv_folds()` test satırlarını, 0–4 dışı ve eksik katmanları reddeder. Testler: `python -m unittest discover tests`.
+7. **Sızıntı korumaları (Codex incelemesi, 02.12.2026; güncelleme 12.12.2026):** `model_inputs()` izin listesiyle
+   çalışır (MODEL_FEATURES dışı her sütun, süreç numaraları dahil, reddedilir); ablation yalnızca
+   `ablation_inputs(drop, add)` ile (add ⊆ {processId, parentProcessId, hostName, timestamp});
+   `cv_folds()` test satırlarını, 0–4 dışı ve eksik katmanları reddeder.
+   **Katman dosyası koruması (12.12.2026):** notebook'lar ayrımı üretmez, `load_verified_splits()` /
+   `attach_splits()` ile okur (dosya parmak izi `ac279649…`, grup kümesi, grup eşleme izi `c53f6059…`); dosya eksik
+   ya da kontrol başarısızsa açık hata; `save_splits()` üzerine yazmaz. Neden: scikit-learn 1.6.1 aynı girdiyle farklı
+   ayrım üretti (Ece'nin ön denemesi; denetim kaydı). Testler: `python -m unittest discover tests` (GitHub Actions
+   her PR'da çalıştırır).
 2. ~~**Kategorik kodlama ayrıntısı.**~~ **Kapandı (02.12.2026, Ramazan; Ece onayı bekliyor):** nadir eşiği
    `MIN_FREQUENCY = 20` (her katmanın eğitim kısmında < 20 ya da görülmemiş → "diğer"). Kodlayıcılar
    `src/features.py` içinde, Pipeline'da kullanılır ve her katmanda yalnızca eğitimden öğrenir:
    - LR: `make_linear_preprocessor()` — one-hot (userId, mountNamespace, eventId, returnSign, processName),
-     sayısallar StandardScaler, ikililer olduğu gibi; processId/parentProcessId verilmez.
+     sayısallar StandardScaler, ikililer olduğu gibi; processId/parentProcessId ablation girdisinde olsa bile atılır.
    - DT/RF: `make_tree_preprocessor()` — sayısal kimlikler ham, processName sıra kodu (bilinmeyen −1).
      **Kimlik numaraları ve sıra kodları yapay bir sıralama oluşturur**; ağaç kuralları ve safsızlık önemi
      yorumlanırken bu sıra anlamlı sayılmaz (rapor §6.3, §9.3).
    - HGB: `make_hgb_preprocessor()` + `HistGradientBoostingClassifier(categorical_features=HGB_CATEGORICAL)` —
      kategorik sütunlar açıkça belirtilir, bilinmeyen → eksik kutusu, `CategoryLimitCheck` her katmanda sınırı (254)
-     denetler; processId/parentProcessId sayısal.
+     denetler; processId/parentProcessId yalnızca ablation'da, sayısal.
    Dayanak kardinalite tablosu (yalnızca eğitim): notebook 3 §3.1; katman bazlı kontrol: §3.2. Testler: `tests/test_preprocessing.py`.
 3. **Test kümesinde yalnızca seçilen model mi, tüm modeller mi değerlendirilecek?** Öneri şu an "yalnızca seçilen model" diyor; değiştirmeden önce sor.
 4. **Öneride olmayan ek analiz:** orijinal ayrımla (eğitim + doğrulama → test dosyası) görülmemiş sunucuya genelleme testi. Sadece ekip onaylarsa yap.
+8. **Kodlama karşılaştırması (one-hot ve sıra kodu) DT'de** yapılsın önerisi Ece'ye iletildi; yanıt bekleniyor.
 
 ---
 
@@ -213,7 +227,12 @@ ikisinin** karşılaştırılmasını ister. LR ve DT bu şartı karşılar; RF 
 - Rapor metni Türkçe yazılır ve sayılarda Türk biçimi kullanılır (1.141.078; %15,21; 0,85). Kod tanımlayıcıları öneri ile aynı adları kullanır (isOSProcess, returnSign, stackDepth vb.).
 - Ham veri, kaggle.json veya kimlik bilgisi asla commit edilmez. `.gitignore` dosyasına `data/raw/`, `data/processed/` ve `*.csv` ekle.
 
-- Ortam: Python 3.13, depo kökünde `.venv` (git'e girmez).
+- Ortam: Python 3.13; venv (depo kökünde `.venv`, git'e girmez) ya da Anaconda olabilir. **Şart:** paket sürümleri
+  `requirements.txt` ile aynı. (Ece'nin ön denemesindeki ayrım farkı sürüm farkından çıktı; denetim kaydı.)
+- **Ekip çalışma düzeni (12.12.2026):** `main` ortak taban; her üye kendi dalında (ör. `ece/lr-rf`,
+  `ramazan/dt-hgb`) kendi hesabından commit eder ve PR açar. PR'da GitHub Actions testleri çalıştırır
+  (`.github/workflows/tests.yml`); PR şablonu `.github/pull_request_template.md`. Birleştirmeden önce Claude Code ile
+  dal incelenir (testler, katman dosyası, final test kullanımı).
 
 ### Depo yapısı (iskelet kuruldu; notebook adları yukarıdaki yönerge kuralına göre verilir)
 ```
@@ -224,6 +243,8 @@ CyberCloud/
 ├── scripts/download_data.py   # Kaggle API ile indirme + satır sayısı kontrolü
 ├── scripts/build_notebooks.py # notebook 1–3 içeriği (--md-only: yalnızca metin)
 ├── scripts/data_dictionary_values.py  # sözlükteki aralık/örnekler, yalnızca eğitim grupları
+├── tests/                     # sızıntı korumaları, ön işleyiciler, katman dosyası koruması
+├── .github/                   # Actions (testler) ve PR şablonu
 ├── src/
 │   ├── data.py                # yükleme, birleştirme, tekilleştirme
 │   ├── features.py            # türetilmiş 6 öznitelik, ColumnTransformer
@@ -252,6 +273,11 @@ CyberCloud/
 - [x] Öneri PDF'i iki üye tarafından ALMS'ye yüklendi.
 - [x] Ece collaborator davetini kabul etti.
 - [x] Depo iskeleti, `requirements.txt`, README, `scripts/download_data.py` (dal: `setup/repo-skeleton`).
+- [x] Ece'nin ön deneme dosyaları incelendi (12.12.2026): ayrımı farklı çıktı (scikit-learn 1.6.1), ortak final testin
+  %79,8'i ön denemenin eğitim tarafındaydı → denetim kaydına sınırlılık olarak eklendi. Ön deneme sayıları final
+  tablolara girmez; LR/RF ortak katmanlarda ve ortak sürümlerle yeniden çalıştırılacak.
+- [x] Katman dosyası koruması ve testleri (12.12.2026); numarasız ana model kararı koda işlendi (`MODEL_FEATURES`).
+- [x] Ortak çalışma GitHub'a taşındı (12.12.2026): `main` + üye dalları + PR + Actions testleri.
 
 ### Doğrulanması gerekenler (kullanıcıya sor)
 - [ ] Öneri PDF'i depoya (`reports/`) yüklendi mi? (Şablon §11.2 bunu istiyor.)
@@ -261,7 +287,10 @@ CyberCloud/
 **Final teslimi: 05.01.2027.** 13. hafta ilerleme geri bildirimi ≈ 14–20 Aralık: çalışan veri hazırlığı, EDA ve
 en az bir model notebook'u götürülür.
 
-### İş dağılımı (güncel öneri, Ece onayı bekliyor)
+### İş dağılımı
+**Güncel plan (12.12.2026, Ece'nin önerisi, iki taraf da uygun):** tek ortak hazırlık notebook'u (Ramazan_1–3'ün
+yapısı ve `src/` kodu + Ece'nin tabloları ve anlatımı; henüz birleştirilmedi) · Ece: LR + RF · Ramazan: DT + HGB ·
+ortak: karşılaştırma ve final test. Aşağıdaki eski dağılım bu plana göre güncellenecek.
 Ortak bölüm (veri hazırlığı + EDA + katmanlar) 02.12.2026'da Ramazan'ın notebook'larında tamamlandı; bu yüzden
 numaralar kaydı:
 - **Ramazan:** `src/` (data, features, evaluate), notebook **1 = veri hazırlığı**, **2 = EDA**, **3 = temel model +
@@ -297,7 +326,10 @@ numaralar kaydı:
 5. ~~`src/evaluate.py`~~ (yapıldı; grup bazlı ayrım, metrikler, `select_threshold`).
 6. ~~Temel model~~ (yapıldı, Ramazan_3; `results/cv/baseline_dummy.json`): 5 katman ortalaması ± std —
    PR-AUC 0,09996 ± 0,00005; F1 0; recall 0; accuracy 0,90004 ± 0,00005. Final testi kullanılmadı.
-7. **Sıradaki:** Modeller (sorumlular §3.3): Pipeline + class_weight; hiperparametre araması (gerekirse örneklem üzerinde); ÇD sonuçları ortalama ± std olarak kaydedilir.
+7. **Sıradaki:** Ortak hazırlık notebook'unu tek dosyada birleştirmek (Ece ile). Sonra modeller (sorumlular §3.3):
+   Pipeline + class_weight; girdiler `model_inputs()` (12 sütun); hiperparametre araması (gerekirse örneklem
+   üzerinde); ÇD sonuçları ortalama ± std (ddof=1) olarak kaydedilir; eğitimde tıpatıp aynı girdili eşi görülmüş /
+   görülmemiş doğrulama satırları ayrıca raporlanır.
 8. Out-of-fold tahminlerden karar eşiği seçimi.
 9. Ablation: hostName / timestamp ekli ve eksik; processName ekli ve eksik.
 10. Seçilen modelle **tek seferlik** test değerlendirmesi; karışıklık matrisi; hata analizi (kaçırılan şüpheliler hangi gruplarda?).

@@ -1,6 +1,7 @@
 # Final test kümesinin bağımsızlığı — denetim kaydı
 
-**Tarih:** 03.12.2026 · **Kapsam:** `src/`, `scripts/`, `tests/`, notebook 1–3 · **Denetleyen:** Claude Code, ardından Codex
+**Tarih:** 03.12.2026 · **Ek:** 12.12.2026 (önceki ayrım çakışması, katman dosyası koruması) · **Kapsam:** `src/`,
+`scripts/`, `tests/`, notebook 1–3; ek: Ece'nin ön deneme dosyaları · **Denetleyen:** Claude Code, ardından Codex
 tarafından kodla karşılaştırıldı. Bu denetimde final test kümesinde yeni tahmin, skor ya da analiz üretilmedi.
 
 "Test kümesi", birleşik veriden `feature_group` bazında ayrılan %20'lik **final test kümesidir**
@@ -11,13 +12,17 @@ tarafından kodla karşılaştırıldı. Bu denetimde final test kümesinde yeni
 **Mevcut kodda final test kümesiyle eğitim ya da performans değerlendirmesi görülmedi. Test bilgisinin kararlar
 üzerindeki tüm etkileri ise kesin olarak doğrulanamıyor.**
 
+**Ek (12.12.2026).** Ortak kod için bu sonuç değişmedi. Ancak Ece'nin ortak katmanlardan önce yaptığı ön denemede,
+bugünkü final test satırlarının %79,8'i eğitim ve CV tarafındaydı ve bazı model kararları orada düşünüldü. Ortak
+katmanlarda yeniden çalıştırmak bu etkiyi geri almaz (bkz. "Önceki ayrım çakışması").
+
 | Kontrol | Durum | Kanıt |
 |---|---|---|
-| Test satırlarıyla `fit`, tahmin ya da skor | Görülmedi | Bütün `.fit(` çağrıları notebook 3'te `X.iloc[tr_idx]` ile yapılıyor; `X` yalnızca eğitim kümesi (`assert`) |
+| Test satırlarıyla `fit`, tahmin ya da skor | Görülmedi | Bütün `.fit(` çağrıları notebook 3'te `X.iloc[tr_idx]` ile yapılıyor; `X` yalnızca eğitim kümesi (`assert`). Ön deneme notebook'larında da görülmedi. |
 | Ön işlemenin tüm veriden öğrenilmesi | Görülmedi | Ön işleyiciler eğitilmemiş olarak döner, her katmanda `fit(X.iloc[tr_idx])` ile eğitilir; `tests/test_preprocessing.py` |
-| Test bilgisine bakılarak model, ayar ya da eşik seçimi | Görülmedi | Henüz model ya da ayar seçimi yapılmadı. Temel model yalnızca CV'de çalıştı. |
-| Test etiketli betimsel analiz | **Var, aşağıda açıklandı** | Notebook 1 §1.1–§1.6; notebook 2'nin önceki sürümü |
-| Kararların test bilgisinden etkilenmemiş olması | **Kesin doğrulanamıyor** | Bazı kararlar tüm verinin etiket özetleri görüldükten sonra alındı (aşağıda) |
+| Test bilgisine bakılarak model, ayar ya da eşik seçimi | Ortak kodda görülmedi; **ön denemede dolaylı etki var** | Ortak kodda henüz model ya da ayar seçimi yok; temel model yalnızca CV'de çalıştı. Ön denemede ayar, eşik ve öznitelik kararları, bugünkü final testin %79,8'ini içeren bir eğitim kümesinde düşünüldü (aşağıda). |
+| Test etiketli betimsel analiz | **Var, aşağıda açıklandı** | Notebook 1 §1.1–§1.6; notebook 2'nin önceki sürümü; ön denemenin veri hazırlama notebook'u |
+| Kararların test bilgisinden etkilenmemiş olması | **Kesin doğrulanamıyor** | Bazı kararlar tüm verinin etiket özetleri görüldükten sonra alındı; bazıları ön denemede düşünüldü (aşağıda) |
 
 ## Önceki tam veri incelemesi (açıklama)
 
@@ -41,6 +46,85 @@ Ayrımdan sonra şu analizler de test etiketlerini içeriyordu:
 ilişkili istatistik üretmez. Notebook 1–3'te bu düzenlemede yalnızca metin hücreleri değişti (`--md-only`); kod
 hücreleri ve çıktılar aynı kaldı, notebook'lar yeniden çalıştırılmadı.
 
+## Önceki ayrım çakışması (Ece'nin ön denemesi; kayıt 12.12.2026)
+
+**Ne oldu?** Ece, ortak katman dosyasını kullanmadan önce kendi veri hazırlama notebook'unda ayrı bir ayrım üretti ve
+lojistik regresyon / random forest ön denemesini bu ayrımla yaptı. Ortamı Anaconda'ydı (scikit-learn 1.6.1, pandas 2.2.3,
+numpy 2.1.3). Ortak dosya ise scikit-learn 1.9.1 ile üretilmişti.
+
+**Girdiler aynıydı.** Ön denemenin hazır veri dosyası (`beth_hazir.csv`) ortak ana veriyle birebir aynı: 44.217 satır,
+aynı satır sırası, aynı grup numaraları ve aynı tekrar sayıları. Grup eşleme izi de aynı (`c53f6059…`; aşağıda). Ayrım
+kodunun mantığı da aynıydı: `StratifiedGroupKFold(5, shuffle=True, random_state=42)`, ilk katman test, eğitimde ikinci bir
+5 katlı ayrım.
+
+**Ayrım neden farklı çıktı?** En olası neden scikit-learn sürümü:
+- 1.6.1'in kaynak kodunda `shuffle=True` iken grupların sınıf sayıları karıştırılıyor, ama grup numaraları buna göre
+  yeniden eşlenmiyor. 1.9.1'de yeniden eşleniyor.
+- 1.8.0 sürüm notu (PR #32540): "Fix shuffle behaviour in model_selection.StratifiedGroupKFold. Now stratification among
+  folds is also preserved when shuffle=True."
+- Gözlem bununla uyumlu: ortak katmanların her birinde 707–708 şüpheli var, ön denemenin katmanlarında 698–713.
+
+Ön denemenin ayrımı scikit-learn 1.6.1 ile yeniden üretilmedi. Bu yüzden neden "kesin" değil, "en olası" olarak kaydedildi.
+
+**Çakışmanın büyüklüğü.** Satırlar 14 öznitelik + `sus` ile eşleştirildi. Sayım etiket analizi değildir, yalnızca satır
+üyeliğidir.
+
+| | Satır |
+|---|---|
+| Ortak final test kümesi | 8.843 |
+| Bunlardan ön denemede eğitim/CV tarafında olan | **7.057 (%79,8; 7.054 grup)** |
+| İki test kümesinde de bulunan | 1.786 |
+| Ortak eğitimde olup ön denemenin test tarafında olan | 7.058 |
+
+**Ön denemede yapılanlar** (dosyalardaki kod ve çıktılara göre):
+- **Veri hazırlama notebook'u:** Ayrımdan önce **tüm veride** hedef etiketli EDA yapıldı. Kapsamı: sınıf dengesi,
+  sunucu × dosya `sus`/`evil` tablosu, Şekil 1–4 (sunucu, `userId`, `processName`, `argsNum` ve `returnValue` işareti) ve
+  türetilmiş özniteliklerin sınıfa göre ortalamaları. Bunlar final test satırlarının tamamını içerir.
+- **LR/RF notebook'u** (ön denemenin eğitim kümesi, 35.373 satır):
+  - sınıflara göre sayısal özetler ve karşılıklı bilgi
+  - temel model, LR ve RF için çapraz doğrulama
+  - süreç numaralı / numarasız karşılaştırma
+  - görülmemiş süreç / ebeveyn gruplu CV
+  - ayar araması ve 1-SS kuralı
+  - katsayılar, OOF eşikleri, kalibrasyon ve permütasyon önemi
+  - "tavan" hesabı
+- İki notebook'ta da test kümesiyle (ne ön denemenin ne ortak ayrımın) eğitim, tahmin ya da skor görülmedi. Test kümesi
+  yalnızca tanımlanmış ve satır sayısı yazdırılmış.
+
+**Etkilenmiş olabilecek kararlar.** Bu kararlar, bugünkü final test satırlarının yaklaşık %80'inin etiketleri görülerek
+düşünüldü:
+- ana modellerden süreç numaralarının (`processId`, `parentProcessId`) çıkarılması (12.12.2026'da kesinleşti)
+- LR ön işlemesi (log dönüşümleri, `returnSign`'ın çıkarılması)
+- 1-SS kuralı
+- LR ve RF ayar aralıkları ve seçilen değerler
+- eşik değerleri
+- kodlama karşılaştırmasının ertelenme gerekçesi
+
+**İnceleme sırasında ne yapıldı, ne yapılmadı** (12.12.2026, Claude Code):
+- Satır eşleştirmesi ve çakışma sayımı etiketsiz yapıldı. Dosya bütünlüğü için yalnızca zaten kayıtlı toplamlar (44.217
+  satır, 4.420 `sus`, 16 çelişkili grup) yeniden doğrulandı.
+- Hedef etiketli yeni hesaplar yalnızca ortak eğitim gruplarında yapıldı.
+- Ön denemenin "tavan" değeri yeniden hesaplanmadı, çünkü o eğitim kümesi ortak final testin satırlarını içeriyor.
+- Ters yön: ortak eğitim EDA'sı, veri sözlüğü değerleri ve temel model, ön denemenin test satırlarından 7.058'ini
+  içeriyordu. Ön denemenin ayrımı bırakıldığı için bunun bir etkisi kalmadı.
+
+**Sınırlılık (korunur).**
+- Ön deneme sayıları "ön deneme" olarak kalır ve final tablolara girmez. LR ve RF, ortak katmanlarda ve ortak paket
+  sürümleriyle yeniden çalıştırılacak.
+- **Ortak katmanlarda yeniden çalıştırmak, ön denemede görülen bilginin kararlar üzerindeki etkisini geri almaz.**
+- Final test, seçilen model için yine yalnızca bir kez kullanılacak. Ancak sonucu "kararlardan tamamen bağımsız bir
+  kontrol" olarak sunulmaz. Raporda, tasarım kararlarının bir kısmının final test satırlarının çoğunu içeren bir ön
+  denemede düşünüldüğü açıkça yazılır.
+
+**Ön deneme dosyaları.** Hiçbiri silinmedi; şu an depoda değiller. Teslime girip girmeyecekleri ekipçe
+kararlaştırılacak. Parmak izleri:
+
+| Dosya | SHA-256 |
+|---|---|
+| `veri_isleme_vm (1).ipynb` | `a23a3a1feffd684d5986a7622495dccb17696b909dd7350a23664328180d895c` |
+| `EcenurUnlu_25040301008_CyberCloud_FET445_2.ipynb` (ön deneme sürümü) | `85f96936c41804e3752862dbd9049c6562662bab06c4a3fcb9cdc478a18813fd` |
+| `beth_hazir.csv` | `9649d8165f6cdbdd00aabd917bdc610c3354e5cc83570ba4a85e959a6d8afe67` |
+
 ## Kararlar ve kaynakları
 
 | Karar | Kaynağı | Değerlendirme |
@@ -54,6 +138,8 @@ hücreleri ve çıktılar aynı kaldı, notebook'lar yeniden çalıştırılmad�
 | Nadir kategori eşiği = 20 | Eğitim kümesi kardinalitesi, etiket kullanılmadı | Tablo notebook 3 §3.1'de kalıcı ve yeniden üretilebilir. |
 | LR'ye `processId`/`parentProcessId` verilmemesi | Proje Önerisi (CLAUDE.md §5.2 öneri metni) | — |
 | HGB kategorik listesi | Eğitim kümesi kardinalitesi ve öneri | Notebook 3 §3.1–§3.2 |
+| Ana modellerde süreç numaralarının olmaması (**kesinleşti 12.12.2026**; Ece önerdi, Ramazan onayladı) | Ece'nin ön denemesi (bugünkü final testin %79,8'ini içeren eğitim kümesi) | Ön denemeden etkilenmiş olabilir; ortak katmanlarda yeniden değerlendirmek bu etkiyi geri almaz. Asıl gerekçe anlam: numaralar işletim sisteminin süreç açılırken verdiği etiketlerdir. Karar ortak katmanlarda skor görülmeden sabitlendi ve yeni skorlara bakılarak geri alınmayacak. Kodda: `MODEL_FEATURES`, `tests/test_guards.py`. |
+| LR ön işlemesi, ayar aralıkları, 1-SS kuralı, eşikler (ön deneme) | Aynı ön deneme | Ortak katmanlarda yeniden üretilecek; sınırlılık olarak raporlanır. |
 
 ## Katman dosyasının parmak izi
 
@@ -65,14 +151,34 @@ geçmişi de değişmediğinin kanıtı olur.
 `--md-only` modu, notebook 1'in çıktılarını korur. Ancak notebook'un geçmişte yeniden çalıştırılmadığını tek başına
 kanıtlamaz.
 
+**Kodla koruma (12.12.2026).** Değer bu tarihteki inceleme ve değişikliklerden sonra da aynı. Bundan sonra kod da
+denetliyor:
+- `load_splits()` dosyanın parmak izini doğrular; `attach_splits()` dosyayı bu fonksiyonla okur.
+- `load_verified_splits()` ayrıca dosyadaki grupların veriyle aynı olduğunu ve "grup numarası → 14 öznitelik"
+  eşlemesinin izini doğrular: `c53f6059d7e978d4a3905539dbd7e9c3ec9af79beffa36af0a62bc59e4febd1e`. Bu iz ana veride, tam
+  veride ve ön denemenin CSV'sinde (pandas 2.2.3) aynı çıktı. Eşleme izi etiket kullanmaz.
+- Notebook 1 ayrımı artık yalnızca okur. `save_splits()` var olan dosyanın üzerine yazmaz.
+- Dosya eksikse ya da bir kontrol başarısız olursa yeni ayrım üretilmez, açık hata verilir.
+- Testler: `tests/test_split_protection.py`. Hiçbir notebook'ta `make_group_splits(` ya da `save_splits(` çağrısı
+  bulunmadığını da denetler.
+- Notebook 1'deki ayrım hücresinin kodu değişti, ama notebook yeniden çalıştırılmadı. Görünen çıktı 02.12.2026'daki ilk
+  çalıştırmadan kalıyor; okunan dosya aynı olduğu için tablolar değişmez.
+
+**Ortam kuralı.** Anaconda da venv de kullanılabilir. Ancak ortak sonuçlar için paket sürümleri `requirements.txt` ile
+aynı olmalıdır. Ayrım artık dosyadan okunduğu için sürüm farkı ayrımı değiştiremez, ama model sonuçlarını
+değiştirebilir.
+
 ## Doğrulanmamış bilgiler
 
 - Proje Önerisi'ndeki "yalnızca `hostName` ile F1 ≈ 0,95 (precision ≈ 0,907, recall ≈ 0,988)" sayısının hangi veri, ayrım ve yöntemle hesaplandığı **belirsiz**. Doğrulanmış bulgu olarak kullanılmaz. Gerekirse `hostName` ablation'ı bu projenin katmanlarıyla yeniden hesaplanır.
 - İnsanların tam veride gördükleri bilgiden zihinsel olarak etkilenip etkilenmediği dosyalardan kanıtlanamaz. Bu kayıt yalnızca karar geçmişini belgeler.
+- Ön deneme ayrımının farklı çıkmasının scikit-learn sürümünden kaynaklandığı, kaynak kod ve sürüm notuyla tutarlı. Ancak ayrım 1.6.1 ile yeniden üretilmedi.
 
 ## Final raporuna yansıması
 
 - **§5 (EDA):** Hedef etiketli EDA'nın eğitim gruplarında yapıldığı yazılır; önceki tam veri incelemesi bir cümleyle belirtilir.
 - **§6.1 ve §8.1:** Tekilleştirme politikasının ve grup bazlı ayrımın tam veri incelemesinden sonra seçildiği yazılır.
 - **§10.2 (sınırlılıklar):** Test bilgisinin kararlar üzerindeki etkisinin kesin olarak dışlanamadığı yazılır.
+- **§6.1, §8.1, §10.2 (ek, 12.12.2026):** Ön denemedeki ayrım çakışması (final testin %79,8'i) ve bu ön denemede düşünülen kararlar yazılır.
+- **§9 (sonuçlar):** Final test sonucu verilirken bu sınırlılık hatırlatılır. Sonuç "tamamen bağımsız doğrulama" olarak sunulmaz.
 - Mevcut test ayrımı ve CV katmanları değiştirilmez; final test kümesi yalnızca seçilen modelin son değerlendirmesinde bir kez kullanılır.
