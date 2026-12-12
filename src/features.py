@@ -125,7 +125,12 @@ def ablation_inputs(df: pd.DataFrame, drop: list[str] = (), add: list[str] = ())
 # ----------------------------------------------------------------------------------------------------------------
 # Ön işleme (karar 02.12.2026, CLAUDE.md §5.2): nadir kategori eşiği = en az 20 kayıt (MIN_FREQUENCY).
 # Bütün kodlayıcılar Pipeline içinde kullanılır; her CV katmanında YALNIZCA o katmanın eğitim kısmından öğrenir.
-# Eğitimde 20'den az geçen ve eğitimde hiç görülmemiş değerler tek bir "diğer" (infrequent / bilinmeyen) grubuna gider.
+# Eğitimde 20'den az geçen (nadir) değerler tek bir "diğer" koduna/sütununa toplanır. Eğitimde hiç görülmemiş
+# (bilinmeyen) değerler kodlayıcıya göre farklı kodlanır:
+#   LR  (one-hot): o katmanda "infrequent" sütunu varsa ona gider; yoksa o sütunun bütün one-hot değerleri 0 olur.
+#   DT/RF (sıra kodu, yalnızca processName): -1; nadir değerlerin ortak kodundan ayrıdır. Diğer kategorik sütunlar ham
+#        değerle geçer, onlara nadir eşiği uygulanmaz.
+#   HGB : NaN → HGB'nin eksik değer kutusu; nadir değerler tek ortak kategori kodu alır.
 # ----------------------------------------------------------------------------------------------------------------
 MIN_FREQUENCY = 20
 
@@ -150,7 +155,8 @@ HGB_MAX_CATEGORIES = 254  # HGB: max_bins=255 → kategori kodları 0..253 (+ ek
 
 
 def make_linear_preprocessor(min_frequency: int = MIN_FREQUENCY) -> ColumnTransformer:
-    """LR için: one-hot (nadir/bilinmeyen → 'diğer'), sayısallar ölçeklenir, ikililer olduğu gibi."""
+    """LR için: one-hot (nadir → 'infrequent' sütunu; bilinmeyen → o sütun varsa ona, yoksa hepsi 0),
+    sayısallar ölçeklenir, ikililer olduğu gibi."""
     return ColumnTransformer(
         [("onehot", OneHotEncoder(handle_unknown="infrequent_if_exist", min_frequency=min_frequency,
                                   sparse_output=True), LINEAR_ONEHOT),
@@ -162,7 +168,7 @@ def make_linear_preprocessor(min_frequency: int = MIN_FREQUENCY) -> ColumnTransf
 
 
 def make_tree_preprocessor(min_frequency: int = MIN_FREQUENCY) -> ColumnTransformer:
-    """DT ve RF için: processName sıra kodu (nadir → tek kod, bilinmeyen → -1), diğerleri ham değer.
+    """DT ve RF için: processName sıra kodu (nadir → tek kod, bilinmeyen → -1), diğerleri ham değer (nadir eşiği yok).
     Sıra kodlarının yapay bir sıralama oluşturduğu modül başındaki uyarıda belgelenmiştir."""
     return ColumnTransformer(
         [("ordinal", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1,
