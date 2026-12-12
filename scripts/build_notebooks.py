@@ -114,7 +114,7 @@ Bu ayrım, notebook 3'teki kodlama kararının temelidir."""),
     code(SETUP + """
 from src.features import FEATURES, RAW_FEATURES, DERIVED_FEATURES, META_COLUMNS, TARGET
 from src.data import load_raw, build_full, build_main, audit, RAW_DIR, PROCESSED_DIR, RAW_COLUMNS, RAW_FILES
-from src.evaluate import make_group_splits, save_splits, attach_splits, check_no_group_leakage, SPLITS_PATH"""),
+from src.evaluate import load_verified_splits, attach_splits, check_no_group_leakage, SPLITS_PATH"""),
 
     md("""## 1.1 Ham verinin yüklenmesi ve doğrulanması
 **Neyi kontrol ediyoruz?** İndirdiğimiz dosyaların kayıt, sunucu adı, `sus` ve `evil` sayılarını makaledeki tabloyla karşılaştırıyoruz.
@@ -207,7 +207,7 @@ derived_summary"""),
 İkili özniteliklerin ortalaması, o özelliğe sahip kayıtların payını gösteriyor: örneğin kayıtların %85,7'si işletim sistemi kullanıcısından (`isSystemUser` = 1) geliyor.
 Bu özet tüm veride hesaplandı ama hedef etiketini kullanmıyor."""),
     md("""## 1.4 Tekilleştirme
-**Sorun.** Ön bakışta satırların çok büyük kısmının, modelin gördüğü 14 öznitelik açısından birbirinin aynısı olduğunu görmüştük. Bu tekrarlar iki ayrı soruna yol açar ve her birini ayrı bir adım çözer:
+**Sorun.** Ön bakışta satırların çok büyük kısmının, 14 öznitelik açısından birbirinin aynısı olduğunu görmüştük. Bu tekrarlar iki ayrı soruna yol açar ve her birini ayrı bir adım çözer:
 1. **Ağırlık sorunu → tekilleştirme (bu bölüm).** Bazı girdiler ham veride binlerce kez geçiyor. Bu haliyle hem eğitimde hem skorlamada az sayıdaki çok sık girdi baskın olur. Tekilleştirme her farklı girdiyi bir kez sayarak bu ağırlığı kaldırır; kaç kez geçtiği bilgisi `n_events` sütununda saklanır.
 2. **Aynı girdinin iki tarafa düşmesi → grup bazlı ayrım (§1.6).** Satır bazlı bir ayrımda aynı girdinin bir kopyası eğitimde, bir kopyası testte bulunabilir. O zaman test skoru yeni olaylara genellemeyi değil, görülmüş girdileri hatırlamayı ölçebilir. 3. haftadaki laboratuvar bunu bir sızıntı kaynağı olarak sayıyor. Tekilleştirme bu sorunu **tek başına çözmez**: etiketi çelişen grupların iki satırı ana veride de aynı öznitelikleri taşır, tam veride ise aynı girdi binlerce satırda tekrarlanır. Bunu önleyen, ayrımın satır değil grup bazında yapılmasıdır.
 
@@ -303,9 +303,17 @@ Proje Önerisi'nde tabakalı, satır bazlı bir %80/%20 ayrım öngörülmüşt�
 - Test kümesi `StratifiedGroupKFold(5, shuffle=True, random_state=42)` ile ayrılır: ilk katman test kümesidir (≈ %20). Eğitim kısmında aynı yöntemle 5 CV katmanı üretilir.
 - **Çapraz doğrulama** (CV): Eğitim kümesi 5 parçaya (katmana) bölünür. Her turda bir katman doğrulama için ayrılır, model diğer dördüyle eğitilir. Böylece her model 5 skor alır ve bunların ortalaması ile standart sapması raporlanır.
 - Katmanlar `results/group_splits.parquet` dosyasına bir kez kaydedilir. **Bütün modeller bu dosyayı kullanır**, böylece karşılaştırma adil olur.
-- Test kümesi yalnızca seçilen model için, en sonda, bir kez kullanılır."""),
-    code("""splits = make_group_splits(main)
-save_splits(splits)
+- Test kümesi yalnızca seçilen model için, en sonda, bir kez kullanılır.
+
+**Ayrım okunur, yeniden üretilmez (12.12.2026).** Ortak ayrım 02.12.2026'da bir kez üretildi. Aynı kod, farklı scikit-learn sürümlerinde farklı bir ayrım verebiliyor (1.8 öncesi sürümlerde `shuffle=True` davranışı farklı; denetim kaydı). Bu yüzden aşağıdaki hücre dosyayı **yalnızca okur** ve üç şeyi doğrular:
+1. Dosyanın parmak izi (SHA-256) kayıtlı değerle aynı mı?
+2. Dosyadaki gruplar, bu notebook'ta üretilen ana verinin gruplarıyla aynı mı?
+3. Grup numaraları aynı 14 öznitelik birleşimlerine mi karşılık geliyor (eşleme izi)?
+
+Dosya eksikse ya da bir kontrol başarısız olursa notebook **açık bir hata verir**; yeni ayrım üretmez ve dosyanın üzerine yazmaz. Venv ya da Anaconda fark etmez, ama paket sürümleri `requirements.txt` ile aynı olmalı."""),
+    code("""# Ortak ayrımı YENİDEN ÜRETMEZ ve ÜZERİNE YAZMAZ: mevcut dosyayı okur, parmak izini ve grup eşlemesini doğrular.
+# Dosya eksikse ya da doğrulama başarısızsa açık hata verir.
+splits = load_verified_splits(main)
 m = attach_splits(main, splits)
 check_no_group_leakage(m)
 
@@ -317,7 +325,9 @@ display(split_table.round(4)); display(cv_table.round(4))"""),
 - Final test kümesi: 8.843 satır (884 şüpheli). Eğitim kümesi: 35.374 satır (3.536 şüpheli). İkisinde de şüpheli oranı ≈ %10.
 - CV katmanlarının her biri yaklaşık 7.075 satır ve 707–708 şüpheli içeriyor.
 
-Bu tablo, ayrımın doğru yapıldığını kontrol etmek için test kümesinin boyutunu ve şüpheli sayısını gösteriyor. Test kümesinde başka bir analiz yapılmıyor; denetim kaydında belgelendi."""),
+Bu tablo, ayrımın doğru yapıldığını kontrol etmek için test kümesinin boyutunu ve şüpheli sayısını gösteriyor. Test kümesinde başka bir analiz yapılmıyor; denetim kaydında belgelendi.
+
+*Not (12.12.2026):* Yukarıdaki hücrenin kodu bu tarihte "üret ve kaydet" yerine "oku ve doğrula" olarak değiştirildi. Görünen çıktı 02.12.2026'daki ilk çalıştırmadan kalıyor; notebook yeniden çalıştırılmadı. Okunan dosya o çalıştırmada kaydedilen dosyanın aynısı (parmak izi aynı), bu yüzden tablolar değişmez. Notebook bir sonraki tam çalıştırmada bu yolla yeniden üretilecek."""),
     code("""# Aynı katmanlar tam (tekilleştirilmemiş) veriye de uygulanabilir: her ham satır kendi grubunun tarafına düşer.
 f = attach_splits(full[["feature_group", "sus"]], splits)
 check_no_group_leakage(f)
@@ -336,19 +346,29 @@ f.groupby("set").sus.agg(kayit="size", sus_orani="mean").round(4)"""),
 A ile B arasındaki fark bu durumda yalnızca eğitim verisinden kaynaklanır. Grup bazlı ayrım, iki tarafta da aynı girdinin eğitim ve değerlendirmeye birlikte düşmesini engeller."""),
 
     md("""## 1.7 Özet ve model notebook'ları için kurallar
-- **Model girdileri yalnızca** `src.features.FEATURES` listesindeki 14 sütundur. `model_inputs()` bir izin listesiyle çalışır: `FEATURES` dışındaki her sütunu reddeder.
-- Ablation girdileri yalnızca `ablation_inputs(drop=..., add=...)` ile alınır. `drop` yalnızca `FEATURES` içinden olabilir, `add` yalnızca `hostName` ya da `timestamp` olabilir.
+- **Model girdileri yalnızca** `src.features.MODEL_FEATURES` listesindeki 12 sütundur. `model_inputs()` bir izin listesiyle çalışır: `MODEL_FEATURES` dışındaki her sütunu reddeder.
+- `FEATURES` (14 sütun) verinin tanımı olarak kalır: tekilleştirme ve grup numaraları bununla üretildi. İki liste arasındaki fark süreç numaraları (`processId`, `parentProcessId`).
+- Ablation girdileri yalnızca `ablation_inputs(drop=..., add=...)` ile alınır. `drop` yalnızca `MODEL_FEATURES` içinden olabilir; `add` yalnızca `processId`, `parentProcessId`, `hostName` ya da `timestamp` olabilir.
 - CV için `cv_folds()` kullanılır. Bu fonksiyon test satırı içeren, katman değeri 0–4 dışında olan ya da eksik katmanlı girdiyi reddeder. Korumaların testleri `tests/test_guards.py` dosyasında.
-- `sus`, `evil`, `feature_group`, `row_id`, `n_*`, `group_size`, `label_conflict`, `eventName`, `hostName`, `timestamp` ve `source_file` **model girdisi değildir.**
+- `sus`, `evil`, `feature_group`, `row_id`, `n_*`, `group_size`, `label_conflict`, `eventName`, `hostName`, `timestamp` ve `source_file` **model girdisi değildir.** `processId` ve `parentProcessId` ana model girdisi değildir.
 - `hostName` ve `timestamp` yalnızca ablation içindir. Ana veride bu sütunlar yoktur, çünkü bir satır birden fazla sunucudan gelmiş olabilir. Ablation tasarımı ekip kararı bekliyor (CLAUDE.md §5.5).
 - Ana verideki şüpheli oranı yaklaşık %10'dur, yani PR-AUC'nin "beceri yok" referansı ≈ 0,10'dur (önerideki 0,15 değil).
 - Kategorik kodlama ve ölçekleme model aşamasında `Pipeline` içinde yapılır ve her CV katmanında yalnızca eğitim kısmından öğrenilir. Kodlama kararı ve gerekçesi notebook 3'te.
 
-Aşağıdaki hücre bu korumaların çalıştığını gösteriyor: test satırları içeren bir girdi `cv_folds()` tarafından reddediliyor."""),
-    code("""from src.features import model_inputs
+**Süreç numaraları neden ana modelde yok? (karar 12.12.2026)**
+- İşletim sistemi 0, 1 ve 2 dışındaki numaraları süreç açılırken verir. Aynı numara başka bir sunucuda ya da başka bir zamanda bambaşka bir programa ait olabilir. Yani numara olayın bir özelliği değil, o oturumdaki sürecin etiketidir.
+- Numaranın anlamlı kısmı (0, 1, 2) `isOSProcess` ve `isOSParent` ile modelde kalıyor.
+- Şüpheliler büyük ölçüde tek bir saldırı oturumundan geliyor. Numaralar modele girerse model o oturumun numaralarını ezberleyebilir; skor yükselir ama öğrenilen şey genellenebilir bir örüntü olmaz.
+- Numaralı modeller yalnızca ablation olarak denenir ve raporlanır.
+- **Bu karar öneriden bir sapma.** Proje Önerisi bu iki sütunu kategorik öznitelik olarak listeliyordu. Karar Ece'nin ön denemesinde doğdu; o ön denemenin eğitim kümesi bugünkü final testin çoğunu içeriyordu (denetim kaydı). Bu yüzden asıl gerekçe yukarıdaki anlam gerekçesidir. Karar şimdi sabitlendi; ortak katmanlardaki yeni skorlara bakılarak geri alınmayacak.
+
+Aşağıdaki hücre bu korumaların çalıştığını gösteriyor: test satırları içeren bir girdi `cv_folds()` tarafından reddediliyor.
+
+*Not (12.12.2026):* Hücrenin kodu bu karar için güncellendi; notebook yeniden çalıştırılmadı. Görünen çıktı 02.12.2026'daki çalıştırmadan kalıyor. O tarihte model girdisi 14 sütundu; şimdi 12 sütun (`MODEL_FEATURES`). Diğer çıktılar (koruma mesajı, veri özeti) değişmez. Karar `tests/test_guards.py` ile denetleniyor."""),
+    code("""from src.features import model_inputs, MODEL_FEATURES
 from src.evaluate import cv_folds
 X_train = model_inputs(m[m.set == "train"])
-assert list(X_train.columns) == FEATURES and len(list(cv_folds(m[m.set == "train"]))) == 5
+assert list(X_train.columns) == MODEL_FEATURES and len(list(cv_folds(m[m.set == "train"]))) == 5
 try:
     list(cv_folds(m))  # test satırları içeren girdi reddedilmeli
     raise AssertionError("cv_folds test satırlarını kabul etti!")
@@ -372,6 +392,7 @@ print(f"Çalışma süresi: {time.time() - T0:.0f} sn")"""),
 | `evil` | Model girdisinden çıkarıldı | `evil = 1` ⇒ `sus = 1`: hedef sızıntısı | Yok | Yalnızca betimleme (`n_evil`) |
 | `eventName` | Model girdisinden çıkarıldı | `eventId` ile birebir | Yok | Okunabilirlik |
 | `hostName`, `timestamp` | Ana model girdisinden çıkarıldı | Sunucu kimliği taşıyor; şüpheliler tek sunucuda yoğun | Yok | Yalnızca ablation (tasarım açık) |
+| `processId`, `parentProcessId` | Ana model girdisinden çıkarıldı (12.12.2026) | 0, 1, 2 dışındaki numaralar süreç açılırken veriliyor; olayın değil oturumun etiketi (§1.7) | Yok | Türetme kaynağı; yalnızca ablation |
 | `stackAddresses` → `stackDepth` | Liste ayrıştırılıp uzunluğu alındı; `[]` = 0 | Adresler yorumlanamıyor; virgül saymak `[]` için hatalı | Yok (satır bazlı) | Model girdisi |
 | `returnValue` → `returnSign` | İşaret: −1 / 0 / 1 | Makale Ek A; işaret ortak anlam taşıyor | Yok (satır bazlı) | Model girdisi |
 | `processId`, `parentProcessId` → `isOSProcess`, `isOSParent` | Değer ∈ {0, 1, 2} ise 1 | Makale Ek A; diğer numaralar rastgele | Yok (satır bazlı) | Model girdisi |
@@ -386,7 +407,7 @@ print(f"Çalışma süresi: {time.time() - T0:.0f} sn")"""),
 |---|---|---|---|---|
 | `userId`, `mountNamespace`, `eventId`, `returnSign`, `processName` (LR) | One-hot; eğitimde 20'den az geçen ya da hiç görülmemiş değerler tek bir "diğer" sütununa | Kimlik numaraları doğrusal modelde sayı gibi kullanılamaz | Kategori listesi ve hangi kategorilerin sık olduğu | Lojistik regresyon |
 | `argsNum`, `returnValue`, `stackDepth` (LR) | `StandardScaler` | Katsayılar ve düzenlileştirme ölçeğe duyarlı | Her sütunun ortalaması ve standart sapması | Lojistik regresyon |
-| `processId`, `parentProcessId` (LR) | Verilmiyor | Yüzlerce rastgele numara; yerine `isOSProcess`, `isOSParent` giriyor | Yok | — |
+| `processId`, `parentProcessId` | Ana modelde yok (A tablosu). Ablation'da ağaçlara ham değerle girer; LR ön işleyicisi onları atar | Yüzlerce rastgele numara | Yok | Yalnızca ablation |
 | `processName` (DT, RF) | Sıra kodu; nadir değerler tek kod, bilinmeyen −1 | Ağaç metin kabul etmiyor; kodların sırası yapay (notebook 3) | Kategori listesi ve kodlar | Karar ağacı, random forest |
 | `userId`, `mountNamespace`, `eventId`, `returnSign`, `processName` (HGB) | Kategorik kod; nadir değerler tek kod, bilinmeyen = eksik; kategori sınırı denetimi | HGB'nin kategorik bölmesi sıra varsaymaz | Kategori listesi, kategori sayısı | Gradient boosting |
 | Sınıf dengesizliği | `class_weight` (planlandı, model aşaması) | Şüpheli sınıf ≈ %10 | `"balanced"` seçilirse sınıf oranları | Bütün modeller |
@@ -595,7 +616,8 @@ Model aşamasında bu sıralamayı permütasyon önemiyle karşılaştıracağı
 - `hostName` sunucu kimliği taşıyor (Şekil 1). Ana modele girmez, yalnızca ablation'da kullanılır.
 - `userId` ≥ 1000, `tsm` ve `sh` eğitim kümesinde %100 şüpheli (§2.4). Bunlar `hostName` kadar açık olmasa da dolaylı bir "sunucu / saldırı kimliği" ya da etiket tanımı bilgisi taşıyor olabilir. Yüksek skorlar bu yüzden iyimser olabilir; `processName` ablation'ı ve raporun §10.2 bölümü bunu ele almalı.
 - Sayısal özniteliklerde sınıflar arasında kayma var ama dağılımlar büyük ölçüde örtüşüyor (Şekil 2).
-- Kimlik sütunlarının çok sayıda değeri olması, kodlama kararını doğrudan etkiliyor (notebook 3)."""),
+- Kimlik sütunlarının çok sayıda değeri olması, kodlama kararını doğrudan etkiliyor (notebook 3).
+- `parentProcessId` ve `processId` karşılıklı bilgide üst sıralarda (Şekil 4). Bu değerler büyük ölçüde bu eğitim kümesindeki numaraları yansıtıyor olabilir. Karar (12.12.2026): süreç numaraları ana modele girmez, yalnızca ablation'da denenir (notebook 1 §1.7)."""),
     code("""print(f"Çalışma süresi: {time.time() - T0:.0f} sn")"""),
 ]
 
@@ -618,16 +640,18 @@ Bu notebook iki ortak işi yapıyor. İkisi de bütün model notebook'larının 
 from sklearn.dummy import DummyClassifier
 from src.data import load_main
 from src.evaluate import attach_splits, cv_folds, compute_metrics, summarize_folds
-from src.features import (FEATURES, CATEGORICAL_FEATURES, model_inputs, MIN_FREQUENCY, LINEAR_ONEHOT, LINEAR_DROPPED, TREE_ORDINAL,
+from src.features import (FEATURES, MODEL_FEATURES, CATEGORICAL_FEATURES, model_inputs, MIN_FREQUENCY, LINEAR_ONEHOT, TREE_ORDINAL,
                           HGB_CATEGORICAL, HGB_MAX_CATEGORIES, make_linear_preprocessor, make_tree_preprocessor,
                           make_hgb_preprocessor)
 
 main = attach_splits(load_main())
 train = main[main.set == "train"].reset_index(drop=True)   # test kümesi burada bırakılıyor
 assert (train.set == "train").all()
-X, y = model_inputs(train), train.sus.to_numpy()
+X, y = model_inputs(train), train.sus.to_numpy()   # ana model girdileri: MODEL_FEATURES (12 sütun)
+assert list(X.columns) == MODEL_FEATURES
 folds = list(cv_folds(train))
-print(f"Eğitim kümesi: {len(train):,} satır, sus oranı %{100*y.mean():.2f}; {len(folds)} katman")"""),
+print(f"Eğitim kümesi: {len(train):,} satır, sus oranı %{100*y.mean():.2f}; {len(folds)} katman")
+print("Model girdisi sütunları:", list(X.columns))"""),
 
     md("""## 3.1 Kodlama kararının dayanağı: kardinalite (yalnızca eğitim kümesi)
 **Kardinalite**, bir sütundaki farklı değer sayısıdır. Kodlama yöntemini seçerken önce buna bakıyoruz: 3 değerli bir sütun ile 592 değerli bir sütun aynı şekilde kodlanamaz.
@@ -640,14 +664,14 @@ Tablo yalnızca ana verinin eğitim kümesinden hesaplanıyor ve **hedef etiketi
 - `katman0_val_gorulmemis_%`: örnek olarak 0. katmanın doğrulama satırlarında, aynı katmanın eğitim kısmında hiç görülmemiş değerlerin oranı."""),
     code("""card_rows = []
 tr0, va0 = folds[0]
-for c in CATEGORICAL_FEATURES:
-    vc = X[c].value_counts()
+for c in CATEGORICAL_FEATURES:   # süreç numaraları da betimleme için tabloda (etiket kullanılmıyor)
+    vc = train[c].value_counts()
     r = {"sutun": c, "farkli_deger": len(vc)}
     for n in (10, 20, 50):
-        r[f"ilk{n}_kapsama_%"] = round(100 * vc.head(n).sum() / len(X), 1)
+        r[f"ilk{n}_kapsama_%"] = round(100 * vc.head(n).sum() / len(train), 1)
     for mn in (20, 50, 100):
         r[f"en_az_{mn}_kayitli"] = int((vc >= mn).sum())
-    r["katman0_val_gorulmemis_%"] = round(100 * (~X[c].iloc[va0].isin(set(X[c].iloc[tr0]))).mean(), 1)
+    r["katman0_val_gorulmemis_%"] = round(100 * (~train[c].iloc[va0].isin(set(train[c].iloc[tr0]))).mean(), 1)
     card_rows.append(r)
 cardinality = pd.DataFrame(card_rows).set_index("sutun")
 cardinality"""),
@@ -663,7 +687,7 @@ cardinality"""),
 - **Neden 50 değil de 20?** 50 eşiği `processName` için ayrı kategori sayısını 54'ten 34'e düşürür; daha çok bilgi "diğer" grubunda kaybolur. 20'nin altındaki değerler ise birkaç satırdan ibaret; bunlar için öğrenilecek bir katsayı ya da bölme güvenilir olmaz.
 - **Önemli not:** Eşik bir model skoruna bakılarak seçilmedi; kardinalite tablosuna dayanan bir varsayılan olarak seçildi. Eşiğin model başarısını nasıl etkilediği, istenirse model notebook'larında yalnızca CV ile denenebilir.
 
-Yüksek kardinaliteli `processId` (592 değer) ve `parentProcessId` (257 değer) LR'ye one-hot olarak verilmiyor. Bu öneriden gelen bir karar."""),
+Yüksek kardinaliteli `processId` (592 değer) ve `parentProcessId` (257 değer) **hiçbir ana modele verilmiyor** (karar 12.12.2026, notebook 1 §1.7). Tabloda yalnızca betimleme için duruyorlar. Ana model girdileri `MODEL_FEATURES` listesindeki 12 sütun; süreç numaraları yalnızca ablation'da denenir."""),
 
     md("""## 3.2 Kategorik kodlama kararı
 Nadir kategori eşiği **en az 20 kayıt**. Bir değer, o katmanın eğitim kısmında 20'den az geçiyorsa ya da hiç geçmiyorsa tek bir "diğer" grubuna gider.
@@ -678,13 +702,13 @@ Nadir kategori eşiği **en az 20 kayıt**. Bir değer, o katmanın eğitim kıs
 | Model ailesi | Kategorik sütunlar | Nasıl |
 |---|---|---|
 | Lojistik regresyon | `userId`, `mountNamespace`, `eventId`, `returnSign`, `processName` | One-hot, nadir ve bilinmeyen değerler "diğer" sütununa gider. Sayısal sütunlar `StandardScaler` ile ölçeklenir, ikili sütunlar olduğu gibi girer. |
-| | `processId`, `parentProcessId` | LR'ye verilmez. Yerine türetilmiş `isOSProcess` ve `isOSParent` girer. |
-| Karar ağacı, random forest | sayısal kimlikler | Ham değer |
+| | `processId`, `parentProcessId` | Ana modelde yok; ablation girdisinde bulunsalar bile LR ön işleyicisi onları atar. Yerine türetilmiş `isOSProcess` ve `isOSParent` girer. |
+| Karar ağacı, random forest | sayısal kimlikler (`userId`, `mountNamespace`, `eventId`) | Ham değer. Süreç numaraları ana modelde yok; ablation'da ham değerle girer. |
 | | `processName` | Sıra kodu: nadir değerler tek kod alır, bilinmeyen −1 olur. |
 | HGB | `userId`, `mountNamespace`, `eventId`, `returnSign`, `processName` | **Açıkça kategorik** olarak verilir ve doğal kategorik bölme kullanılır. Nadir değerler tek kod alır, bilinmeyen değerler HGB'nin "eksik" kutusuna gider. Kategori sınırı (254) her katmanda denetlenir. |
-| | `processId`, `parentProcessId` | Sayısal kalır, çünkü kategori olarak sınırı aşar. |
+| | `processId`, `parentProcessId` | Ana modelde yok. Ablation'da sayısal girer, çünkü kategori olarak sınırı aşar. |
 
-**Ağaçlarda yapay sıralama uyarısı.** Kimlik numaralarının (`processId`, `userId`, `eventId`, `mountNamespace`) ve `processName` sıra kodlarının gerçek bir büyüklüğü ya da sırası yok. Bir karar ağacı "`eventId` ≤ 250" gibi bir eşikle böldüğünde, birbirine yakın kodları anlamca benzermiş gibi aynı tarafa koyar.
+**Ağaçlarda yapay sıralama uyarısı.** Kimlik numaralarının (`userId`, `eventId`, `mountNamespace`; ablation'da süreç numaraları) ve `processName` sıra kodlarının gerçek bir büyüklüğü ya da sırası yok. Bir karar ağacı "`eventId` ≤ 250" gibi bir eşikle böldüğünde, birbirine yakın kodları anlamca benzermiş gibi aynı tarafa koyar.
 3. haftadaki liman örneği aynı sorunu gösteriyor: limanlara 0, 1, 2 kodu verilirse ortadaki liman öbür ikisinin "arasında" sayılır, oysa böyle bir sıra yok.
 Bizde `processName` kodları alfabetik sırayla veriliyor. Adı alfabede yakın olan iki süreç yakın kodlar alır; bu, iki sürecin davranışının benzer olduğu anlamına gelmez.
 Ağaç bunu ek bölmelerle telafi edebilir. Ama ağaç kuralları ve safsızlık tabanlı önem yorumlanırken kodların sırası anlamlı kabul edilmemeli. Bu sınırlılık raporun §6.3 ve §9.3 bölümlerinde belirtilecek. HGB'de bu sorun yok, çünkü kategorik sütunlar sırasız bölünüyor.

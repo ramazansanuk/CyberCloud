@@ -25,13 +25,24 @@ Bütün sütunların anlamı, türü, ölçüm düzeyi ve projedeki rolü: [`dat
 
 ## Kurulum
 
-Python 3.13 ile test edildi.
+Python 3.13 ile test edildi. venv ya da Anaconda kullanılabilir; **paket sürümleri `requirements.txt` ile aynı
+olmalıdır.** Farklı sürümler farklı sonuç verebilir (ör. scikit-learn 1.6.1 aynı girdiyle farklı bir ayrım üretti).
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
+
+Anaconda ile:
+
+```powershell
+conda create -n cybercloud python=3.13
+conda activate cybercloud
+pip install -r requirements.txt
+```
+
+Kurulumdan sonra testleri çalıştırın: `python -m unittest discover tests`.
 
 ## Verinin indirilmesi
 
@@ -93,16 +104,47 @@ python scripts/data_dictionary_values.py
 ### Veri hazırlığının özeti
 
 - Ham veri: 1.141.078 kayıt, %15,21 şüpheli; eksik değer ve birebir tekrar yok.
-- Satırların %96'sı, modelin gördüğü 14 öznitelik açısından tekrar. **Ana veri** her (öznitelikler, `sus`)
+- Satırların %96'sı, 14 öznitelik açısından tekrar. **Ana veri** her (öznitelikler, `sus`)
   birleşimini bir kez içerir: **44.217 satır, %10,00 şüpheli.** Etiketi çelişen 16 grupta iki etiket de korunur.
   Tekilleştirilmemiş veri duyarlılık analizi için saklanır.
 - Ayrım ve çapraz doğrulama **öznitelik grubu bazında** yapılır (`StratifiedGroupKFold`); aynı grup asla eğitim ve
   test tarafına birlikte düşmez. Katmanlar `results/group_splits.parquet` dosyasında, bütün modeller bunu kullanır.
-- `evil`, `hostName`, `timestamp` ve meta sütunlar model girdisi değildir (`src/features.py`). Sızıntı korumalarının
-  testleri: `python -m unittest discover tests`.
+- Ana model girdileri 12 sütundur (`MODEL_FEATURES`). `evil`, `hostName`, `timestamp` ve meta sütunlar model girdisi
+  değildir; süreç numaraları (`processId`, `parentProcessId`) yalnızca ablation'da denenir (`src/features.py`).
+  Sızıntı korumalarının testleri: `python -m unittest discover tests`.
+- Katman dosyası notebook'larda yeniden üretilmez: `load_verified_splits()` / `attach_splits()` dosyayı okur ve
+  parmak izini doğrular; dosya eksik ya da farklıysa açık hata verir.
 - Kategorik kodlama: nadir eşiği en az 20 kayıt; kodlayıcılar her CV katmanında yalnızca eğitim kısmından öğrenir
   (`src/features.py`). Temel model (en sık sınıf) CV PR-AUC ≈ 0,10.
 - Tüm sayılar: `results/data_audit.json`, `results/cv/`.
+
+## Ekip çalışma düzeni (GitHub)
+
+- `main` dalı ortak tabandır ve pull request (PR) ile değişir.
+- Her üye kendi dalında çalışır (ör. `ece/lr-rf`, `ramazan/dt-hgb`) ve **kendi GitHub hesabından** commit eder.
+- PR açıldığında GitHub Actions testleri otomatik çalıştırır (`.github/workflows/tests.yml`). Testler geçmeden PR
+  birleştirilmez. PR şablonundaki kontrol listesi doldurulur.
+- Ortak katman dosyası (`results/group_splits.parquet`) hiçbir zaman yeniden üretilmez ya da değiştirilmez.
+- Final test kümesi yalnızca seçilen modelin son değerlendirmesinde, bir kez kullanılır.
+
+İlk kez başlarken:
+
+```powershell
+git clone https://github.com/ramazansanuk/CyberCloud.git
+cd CyberCloud
+git switch -c ece/lr-rf
+```
+
+Çalıştıktan sonra:
+
+```powershell
+git add notebooks/<dosya>.ipynb
+git commit -m "Kısa açıklama"
+git push -u origin ece/lr-rf
+```
+
+Ardından GitHub'da **Compare & pull request** düğmesiyle PR açılır. Başkasının değişikliklerini almak için:
+`git switch main` ve `git pull`, sonra kendi dalınızda `git merge main`.
 
 ## Teslimler
 

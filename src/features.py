@@ -1,7 +1,12 @@
 """Öznitelik tanımları ve türetilmiş 6 öznitelik (Proje Önerisi §3.1).
 
-Model girdileri YALNIZCA `FEATURES` listesinden alınır. `META_COLUMNS` içindekiler (etiket, sunucu kimliği,
-zaman damgası, tekrar sayıları, `evil` vb.) hiçbir zaman model girdisi değildir.
+İki liste vardır:
+- `FEATURES` (14): verinin tanımı. Tekilleştirme anahtarı ve grup numaraları (`feature_group`) bununla üretilir;
+  katman dosyası buna bağlıdır, değiştirilmez.
+- `MODEL_FEATURES` (12): ana model girdileri. Süreç numaraları (`processId`, `parentProcessId`) ana modele girmez
+  (karar 12.12.2026); bu numaralar yalnızca `ablation_inputs(add=...)` ile denenebilir.
+`META_COLUMNS` içindekiler (etiket, sunucu kimliği, zaman damgası, tekrar sayıları, `evil` vb.) hiçbir zaman model
+girdisi değildir.
 """
 
 from __future__ import annotations
@@ -25,16 +30,24 @@ RAW_FEATURES = [
 DERIVED_FEATURES = [
     "stackDepth", "returnSign", "isOSProcess", "isOSParent", "isSystemUser", "isDefaultMount",
 ]
-FEATURES = RAW_FEATURES + DERIVED_FEATURES  # 14 model özniteliği; tekilleştirme anahtarı da budur
+FEATURES = RAW_FEATURES + DERIVED_FEATURES  # 14 öznitelik: tekilleştirme ve grup anahtarı (değişmez)
 
-# Türlerine göre (kodlama kararı 02.12.2026'da kapandı: CLAUDE.md §5.2 ve aşağıdaki ön işleme bölümü)
+# Karar (12.12.2026; Ece'nin önerisi, ekipçe kesinleşti): süreç numaraları ana modele GİRMEZ.
+# Gerekçe: işletim sistemi bu numaraları (0, 1, 2 dışında) süreç açılırken sırayla/rastgele verir; olayın bir
+# özelliği değil, o oturumdaki sürecin etiketidir. Anlamlı kısmı (0, 1, 2) isOSProcess / isOSParent ile modelde.
+# Numaralar yalnızca ablation'da denenir. (Karar ön denemede doğdu; bkz. reports/test_bagimsizligi_denetimi.md.)
+PROCESS_ID_FEATURES = ["processId", "parentProcessId"]
+MODEL_FEATURES = [c for c in FEATURES if c not in PROCESS_ID_FEATURES]  # 12 ana model girdisi
+
+# Türlerine göre (kodlama kararı 02.12.2026'da kapandı: CLAUDE.md §5.2 ve aşağıdaki ön işleme bölümü).
+# Bu listeler verinin türlerini anlatır; CATEGORICAL_FEATURES süreç numaralarını da içerir (betimleme için).
 NUMERIC_FEATURES = ["argsNum", "returnValue", "stackDepth"]
 CATEGORICAL_FEATURES = ["processId", "parentProcessId", "userId", "mountNamespace",
                         "processName", "eventId", "returnSign"]
 BINARY_FEATURES = ["isOSProcess", "isOSParent", "isSystemUser", "isDefaultMount"]
 
-# Yalnızca ablation için (ana modele girmez): sunucu kimliği taşırlar
-ABLATION_ONLY = ["hostName", "timestamp"]
+# Yalnızca ablation için (ana modele girmez): süreç numaraları ve sunucu kimliği taşıyan sütunlar
+ABLATION_ONLY = PROCESS_ID_FEATURES + ["hostName", "timestamp"]
 
 # Hiçbir zaman model girdisi olmayan sütunlar
 META_COLUMNS = [
@@ -74,35 +87,38 @@ def add_derived_features(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def model_inputs(df: pd.DataFrame, features: list[str] | None = None) -> pd.DataFrame:
-    """Ana model girdileri. İzin listesiyle çalışır: `FEATURES` dışındaki HER sütun reddedilir
-    (meta, `evil`, `hostName`, `timestamp`, `eventName`, tanımsız sütunlar...). Alt küme verilebilir.
-    Ablation için `ablation_inputs()` kullanılır.
+    """Ana model girdileri (varsayılan: `MODEL_FEATURES`, 12 sütun). İzin listesiyle çalışır: `MODEL_FEATURES`
+    dışındaki HER sütun reddedilir (süreç numaraları, meta, `evil`, `hostName`, `timestamp`, `eventName`, tanımsız
+    sütunlar...). Alt küme verilebilir. Ablation için `ablation_inputs()` kullanılır.
     """
-    features = list(FEATURES) if features is None else list(features)
-    not_allowed = [c for c in features if c not in FEATURES]
+    features = list(MODEL_FEATURES) if features is None else list(features)
+    not_allowed = [c for c in features if c not in MODEL_FEATURES]
     if not_allowed:
-        raise ValueError(f"Ana model girdisi olamaz (FEATURES dışında): {not_allowed}. "
-                         "Ablation için ablation_inputs() kullanın.")
+        raise ValueError(f"Ana model girdisi olamaz (MODEL_FEATURES dışında): {not_allowed}. "
+                         "Süreç numaraları, hostName ve timestamp yalnızca ablation_inputs(add=...) ile denenir.")
     if len(set(features)) != len(features):
         raise ValueError("Öznitelik listesinde tekrar var.")
     return df[features]
 
 
 def ablation_inputs(df: pd.DataFrame, drop: list[str] = (), add: list[str] = ()) -> pd.DataFrame:
-    """Ablation girdileri: `FEATURES` listesinden `drop` çıkarılır, `add` eklenir.
+    """Ablation girdileri: `MODEL_FEATURES` listesinden `drop` çıkarılır, `add` eklenir.
 
-    `drop` yalnızca `FEATURES` içinden, `add` yalnızca `ABLATION_ONLY` (hostName, timestamp) içinden olabilir.
-    Böylece ablation dışında sunucu kimliği ya da meta sütun modele giremez.
+    `drop` yalnızca `MODEL_FEATURES` içinden, `add` yalnızca `ABLATION_ONLY` (processId, parentProcessId, hostName,
+    timestamp) içinden olabilir. Örnek: süreç numaralı deneme `ablation_inputs(df, add=PROCESS_ID_FEATURES)`.
+    Böylece ablation dışında süreç numarası, sunucu kimliği ya da meta sütun modele giremez.
     """
-    bad_drop = [c for c in drop if c not in FEATURES]
+    bad_drop = [c for c in drop if c not in MODEL_FEATURES]
     bad_add = [c for c in add if c not in ABLATION_ONLY]
     if bad_drop or bad_add:
-        raise ValueError(f"Geçersiz ablation: drop {bad_drop} (FEATURES içinde olmalı), "
+        raise ValueError(f"Geçersiz ablation: drop {bad_drop} (MODEL_FEATURES içinde olmalı), "
                          f"add {bad_add} (yalnızca {ABLATION_ONLY}).")
+    if len(set(add)) != len(add):
+        raise ValueError("add listesinde tekrar var.")
     missing = [c for c in add if c not in df.columns]
     if missing:
         raise ValueError(f"Ablation sütunu veride yok: {missing} (ana veride hostName/timestamp bulunmaz).")
-    cols = [c for c in FEATURES if c not in drop] + list(add)
+    cols = [c for c in MODEL_FEATURES if c not in drop] + list(add)
     return df[cols]
 
 
@@ -113,20 +129,22 @@ def ablation_inputs(df: pd.DataFrame, drop: list[str] = (), add: list[str] = ())
 # ----------------------------------------------------------------------------------------------------------------
 MIN_FREQUENCY = 20
 
-# Lojistik regresyon: düşük/orta kardinaliteli kategorikler one-hot; yüksek kardinaliteli kimlikler (processId,
-# parentProcessId) LR'ye verilmez, onların yerine türetilmiş ikili öznitelikler (isOSProcess, isOSParent) girer.
+# Lojistik regresyon: düşük/orta kardinaliteli kategorikler one-hot. Süreç numaraları ana modelde zaten yok; ablation
+# girdisinde bulunsalar bile LR ön işleyicisi onları atar (yüzlerce seyrek one-hot sütunu olurdu). Bu yüzden LR için
+# süreç numaralı bir ablation ayrı bir kodlama kararı gerektirir.
 LINEAR_ONEHOT = ["userId", "mountNamespace", "eventId", "returnSign", "processName"]
-LINEAR_DROPPED = ["processId", "parentProcessId"]
+LINEAR_DROPPED = PROCESS_ID_FEATURES
 
-# Ağaçlar (DT, RF): sayısal kimlikler ham değeriyle, processName (metin) sıra koduyla girer.
-# UYARI: kimlik numaraları (processId, userId, eventId, mountNamespace...) ve processName sıra kodları gerçek bir
-# büyüklük ya da sıra taşımaz. Ağaç "eventId <= 250" gibi eşiklerle böldüğünde bu YAPAY bir sıralamadır: komşu
+# Ağaçlar (DT, RF): sayısal kimlikler ham değeriyle, processName (metin) sıra koduyla girer. Süreç numaraları ana
+# modelde yok; ablation girdisinde varsa ham değerle geçer.
+# UYARI: kimlik numaraları (userId, eventId, mountNamespace; ablation'da süreç numaraları) ve processName sıra
+# kodları gerçek bir büyüklük ya da sıra taşımaz. Ağaç "eventId <= 250" gibi eşiklerle böldüğünde bu YAPAY bir sıralamadır: komşu
 # kodlar anlamca benzer değildir. Ağaç bunu birkaç bölmeyle telafi edebilir ama bölmeler yorumlanırken kodların
 # sırası anlamlı kabul edilmemelidir (rapor §6.3 ve §9.3).
 TREE_ORDINAL = ["processName"]
 
 # HGB: kategorik sütunlar AÇIKÇA belirtilir ve doğal kategorik bölme kullanılır (yapay sıra yok).
-# Yüksek kardinaliteli kimlikler sayısal kalır (kategori sınırını aşarlar).
+# Süreç numaraları ana modelde yok; ablation girdisinde varsa sayısal geçer (kategori sınırını aşarlar).
 HGB_CATEGORICAL = ["userId", "mountNamespace", "eventId", "returnSign", "processName"]
 HGB_MAX_CATEGORIES = 254  # HGB: max_bins=255 → kategori kodları 0..253 (+ eksik/bilinmeyen için ayrı kutu)
 

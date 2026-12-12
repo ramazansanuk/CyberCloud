@@ -13,7 +13,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.features import (FEATURES, HGB_CATEGORICAL, LINEAR_DROPPED, MIN_FREQUENCY,  # noqa: E402
-                          make_hgb_preprocessor, make_linear_preprocessor, make_tree_preprocessor)
+                          PROCESS_ID_FEATURES, make_hgb_preprocessor, make_linear_preprocessor,
+                          make_tree_preprocessor, model_inputs)
 
 
 def frame(process_names):
@@ -64,6 +65,20 @@ class TreePreprocessorTest(unittest.TestCase):
         self.assertEqual(codes[2], -1)          # görülmemiş
         self.assertNotEqual(codes[0], codes[1])  # sık ve nadir farklı kod
         self.assertEqual(len(pre.transform(TRAIN)["processName"].unique()), 2)  # sshd + 'diğer'
+
+
+class MainModelInputsTest(unittest.TestCase):
+    """Ana model girdileriyle (12 sütun) üç ön işleyici de çalışır ve çıktıda süreç numarası yoktur."""
+
+    def test_preprocessors_on_model_inputs(self):
+        X_tr, X_va = model_inputs(TRAIN), model_inputs(VALID)
+        for make in (make_linear_preprocessor, make_tree_preprocessor, make_hgb_preprocessor):
+            with self.subTest(pre=make.__name__):
+                pre = make().fit(X_tr)
+                Z = pre.transform(X_va)
+                names = list(Z.columns) if hasattr(Z, "columns") else list(pre.get_feature_names_out())
+                for c in PROCESS_ID_FEATURES:
+                    self.assertFalse(any(n == c or n.startswith(c + "_") for n in names))
 
 
 class HgbPreprocessorTest(unittest.TestCase):
