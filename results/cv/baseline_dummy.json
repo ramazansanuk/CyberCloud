@@ -1,5 +1,5 @@
 {
-  "model": "DummyClassifier(strategy='most_frequent')",
+  "model": "DummyClassifier(strategy='prior')",
   "data": "main (deduplicated) \u2014 training set only, shared group folds",
   "threshold": 0.5,
   "per_fold": [
