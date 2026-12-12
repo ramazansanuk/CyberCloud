@@ -1,7 +1,9 @@
 # Veri sözlüğü — BETH süreç kayıtları (CyberCloud)
 
 Bu belge projede kullanılan bütün sütunları tanımlar: ham veride gelen 16 sütun, Proje Önerisi'ndeki 6 türetilmiş
-öznitelik ve işleme sırasında eklediğimiz yardımcı sütunlar. Notebook 1'in başında bu belgenin özet tablosu var.
+öznitelik ve işleme sırasında eklediğimiz yardımcı sütunlar. Ortak hazırlık notebook'unun
+(`RamazanSanuk_21040301028_CyberCloud_FET445_1`) §1.2 bölümünde, 1. hafta laboratuvarının düzeninde ve verinin
+kendisinden üretilen bir özet sözlük tablosu var.
 
 **Bir satır neyi temsil ediyor?** Ham veride her satır, bir bulut sunucusunda (honeypot) çekirdek düzeyinde kaydedilmiş
 **tek bir olay kaydıdır**. Olayın türü `eventName` sütununda yazar (sayısal karşılığı `eventId`). Eğitim gruplarında
@@ -70,7 +72,7 @@ Sıra, CSV dosyasındaki sıradır. "Değerler" sütunu eğitim gruplarında gö
 **Notlar.**
 - `threadId` ve `args` projede okunmaz (`src/data.py`, `USE_COLUMNS`). Örnek değerleri, örnek satırın ham CSV'deki
   karşılığından alındı.
-- Ham CSV'de eksik ya da boş hücre yok (notebook 1, §1.2).
+- Ham CSV'de eksik ya da boş hücre yok (ortak hazırlık notebook'u, §1.3).
 - `sus` ile `evil` makalede iki ayrı bayrak olarak tanımlanıyor. Şüpheli olaylar olağandışı etkinlik ya da aykırı
   değerlerdir; kötü amaçlı olaylar sisteme dışarıdan gelen kötü niyetli varlığı gösterir [1, §2.2].
 
@@ -82,7 +84,7 @@ kod: `src/features.py`, `add_derived_features()`.
 
 | Öznitelik | Kaynak sütun | Kural | Anlamsal tür · ölçüm düzeyi | Değerler (eğitim) | Saklama | Örnek | Rol ve gerekçe |
 |---|---|---|---|---|---|---|---|
-| `stackDepth` | `stackAddresses` | Listenin uzunluğu; liste gerçekten ayrıştırılır (`ast.literal_eval`), boş liste `[]` = 0 | Sayısal · kesikli sayım (oran) | 0–20; 18 farklı değer | `int16` | 2 | Girdi. Adreslerin kendisi yorumlanamadığı için yalnızca uzunluk özetlenir. Virgül saymak `[]` için yanlışlıkla 1 verir (bkz. notebook 1, 39.060 açıklaması). |
+| `stackDepth` | `stackAddresses` | Listenin uzunluğu; liste gerçekten ayrıştırılır (`ast.literal_eval`), boş liste `[]` = 0 | Sayısal · kesikli sayım (oran) | 0–20; 18 farklı değer | `int16` | 2 | Girdi. Adreslerin kendisi yorumlanamadığı için yalnızca uzunluk özetlenir. Virgül saymak `[]` için yanlışlıkla 1 verir (bkz. ortak hazırlık notebook'u §2.2, 39.060 açıklaması). |
 | `returnSign` | `returnValue` | < 0 → −1 (hata), = 0 → 0 (başarı), > 0 → 1 (başarı + ek bilgi) | Kategorik · nominal (3 durum) | −1, 0, 1 | `int8` | 0 | Girdi. Makale aynı eşlemeyi kullanmış. −1/0/1 kodları bir büyüklük değildir; LR'de one-hot, HGB'de kategorik olarak kullanılır. |
 | `isOSProcess` | `processId` | `processId` ∈ {0, 1, 2} ise 1 | İkili · nominal | 0, 1 | `int8` | 0 | Girdi. Bu üç numara işletim sistemine ayrılmış; diğerleri rastgele verilir. |
 | `isOSParent` | `parentProcessId` | `parentProcessId` ∈ {0, 1, 2} ise 1 | İkili · nominal | 0, 1 | `int8` | 1 | Girdi. Aynı mantık, üst süreç için. |
@@ -91,7 +93,9 @@ kod: `src/features.py`, `add_derived_features()`.
 
 Ana model girdilerinin tamamı (12, `MODEL_FEATURES`): `userId`, `mountNamespace`, `processName`, `eventId`, `argsNum`,
 `returnValue` ve yukarıdaki 6 türetilmiş öznitelik. `processId` ve `parentProcessId` tekilleştirme anahtarında (14
-sütunluk `FEATURES`) kalır ama hiçbir ana modele girmez; yalnızca ablation'da denenir (karar 12.12.2026, notebook 1 §1.7).
+sütunluk `FEATURES`) kalır ama hiçbir ana modele girmez; yalnızca ablation'da denenir (karar 12.12.2026, ortak hazırlık notebook'u §2.5).
+Sonucu: ana veri 14 sütuna göre tekil, ama modelin gördüğü 12 sütuna göre değil. Yalnızca süreç numaralarında ayrışan
+satırlar model için aynı girdidir (ana veride 5.077 farklı 12 sütunluk girdi; ayrıntı notebook §2.5 ve §3.2).
 
 ## 3. Yardımcı sütunlar
 
@@ -114,11 +118,14 @@ girdi olması zaten sızıntı olurdu (`n_evil`, `label_conflict`).
 | `cv_fold` | `group_splits.parquet` (birleştirilince) | Eğitim gruplarının CV katmanı; test grupları için −1 | Kategorik · nominal (numaranın sırası anlamsız) | 0–4; testte −1 | `int8` | 1 | Ayrım. Bütün modeller aynı katmanları kullanır. |
 
 **İki ayrı görev.** `n_events` ve `feature_group` farklı işler görür:
-- **Tekilleştirme** (`n_events`) tekrarların **ağırlığını** azaltır: ham veride binlerce kez geçen bir girdi, ana veride
-  bir kez sayılır. Kaç kez geçtiği bilgisi kaybolmaz, `n_events` sütununda durur.
-- **Grup bazlı ayrım** (`feature_group`, `set`, `cv_fold`) **aynı girdinin** iki tarafa düşmesini engeller. Tekilleştirme
-  bunu tek başına sağlamaz: etiketi çelişen bir grubun iki satırı ana veride de aynı öznitelikleri taşır; tam veride
-  ise aynı girdi binlerce satırda tekrarlanır. Grup ayrımı bu satırların hepsini aynı tarafa koyar.
+- **Tekilleştirme** (`n_events`) tekrarların **ağırlığını** azaltır: ham veride binlerce kez geçen bir 14 öznitelik
+  birleşimi, ana veride bir kez sayılır. Kaç kez geçtiği bilgisi kaybolmaz, `n_events` sütununda durur.
+- **Grup bazlı ayrım** (`feature_group`, `set`, `cv_fold`) **aynı 14 öznitelik birleşiminin** iki tarafa düşmesini
+  engeller. Tekilleştirme bunu tek başına sağlamaz: etiketi çelişen bir grubun iki satırı ana veride de aynı öznitelikleri
+  taşır; tam veride ise aynı birleşim binlerce satırda tekrarlanır. Grup ayrımı bu satırların hepsini aynı tarafa koyar.
+- **İkisi de 14 sütunla çalışır; ana model 12 sütun görür.** Yalnızca süreç numaralarında ayrışan satırlar farklı gruplara
+  ve farklı taraflara düşebilir, ama model için aynı girdidir. Her CV katmanında doğrulama satırlarının ≈ %91'inin birebir
+  aynı girdisi eğitimde var (ortak hazırlık notebook'u §2.5).
 
 ## 4. Hangi sütun nerede saklanıyor, hangisi modele giriyor?
 
@@ -140,7 +147,7 @@ girdi olması zaten sızıntı olurdu (`n_evil`, `label_conflict`).
   sistemlerde tek başına güvenilmemesi gerektiğini söylüyor [1, dipnot 3]. Makaleye göre honeypot kapsamında **her
   harici kullanıcı trafiği şüpheli** sayılmış [1, dipnot 4]. Yani `userId` (ve `isSystemUser`) ile `sus` arasındaki
   ilişkinin bir kısmı etiketleme kuralından gelebilir. EDA'da eğitim kümesindeki `userId` ≥ 1000 kayıtlarının
-  tamamının şüpheli çıkması bu kuralla uyumlu (notebook 2, §2.4).
+  tamamının şüpheli çıkması bu kuralla uyumlu (ortak hazırlık notebook'u, §3.6).
 - **"Harici kullanıcı" saldırgan demek değildir.** Bu projede harici kullanıcı yalnızca `userId` ≥ 1000 olan, yani
   işletim sistemi hesabı olmayan kullanıcı anlamına gelir. Makale, bu trafiğin bir kısmının bulut sağlayıcısı
   tarafından başlatıldığını belirtiyor [1, dipnot 4]. "Şüpheli" etiketi de kesin bir saldırı kanıtı değildir; bilinen
