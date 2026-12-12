@@ -2,7 +2,7 @@
 
 FET445 Veri Madenciliği (Güz 2026) final projesi. Bulut sunucularından toplanan çekirdek düzeyindeki süreç
 kayıtlarında, bir olayın şüpheli (`sus = 1`) olup olmadığını olayın kendi öznitelikleriyle tahmin etmeye
-çalışıyoruz. Rota: **ikili sınıflandırma**. Karşılaştırılan modeller: temel model (çoğunluk sınıfı), lojistik
+çalışıyoruz. Rota: **ikili sınıflandırma**. Karşılaştırılan modeller: temel model (`DummyClassifier`, `prior`), lojistik
 regresyon, karar ağacı, random forest ve histogram tabanlı gradient boosting.
 
 ## Ekip
@@ -65,15 +65,15 @@ klasörüne koyabilir, ardından `python scripts/download_data.py --check` ile d
 ```
 ├── data_dictionary.md         # veri sözlüğü: ham, türetilmiş ve yardımcı sütunlar
 ├── scripts/download_data.py   # veriyi indirir ve satır sayılarını doğrular
-├── scripts/build_notebooks.py # ortak notebook'ların (1, 2, 3) içeriğini üretir
+├── scripts/build_notebooks.py # ortak hazırlık notebook'unun içeriğini üretir
 ├── scripts/data_dictionary_values.py # veri sözlüğündeki aralık ve örnekleri üretir (yalnızca eğitim grupları)
 ├── src/data.py                # yükleme, birleştirme, tekilleştirme, veri denetimi
 ├── src/features.py            # öznitelik listeleri ve 6 türetilmiş öznitelik
 ├── src/evaluate.py            # grup bazlı ayrım, CV katmanları, metrikler, eşik seçimi
 ├── tests/                     # sızıntı korumaları ve ön işleyiciler için testler
-├── notebooks/                 # numaralı notebook'lar (adlandırma aşağıda)
+├── notebooks/                 # dört notebook (adlandırma ve sıra aşağıda)
 ├── results/                   # CV katmanları, ÇD skorları, seçilen hiperparametreler
-├── reports/                   # Proje Önerisi ve final raporu (PDF), şekiller
+├── reports/                   # Proje Önerisi ve final raporu (PDF), şekiller, denetim kaydı, final test protokolü
 └── data/raw, data/processed   # git'e girmez
 ```
 
@@ -84,38 +84,43 @@ Notebook'lar yazan üyenin adıyla adlandırılır:
 
 Tüm rastgelelik `random_state = 42` ile sabittir. Sırayla çalıştırın:
 
-| # | Notebook | Ne yapar | Süre* |
-|---|---|---|---|
-| 1 | `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb` | Veri hazırlığı: doğrulama, kalite kontrolü, türetilmiş öznitelikler, tekilleştirme, grup bazlı ayrım ve CV katmanları | ~1 dk |
-| 2 | `RamazanSanuk_21040301028_CyberCloud_FET445_2.ipynb` | EDA (hedefle ilişkiler yalnızca eğitim kümesinde) | ~30 sn |
-| 3 | `RamazanSanuk_21040301028_CyberCloud_FET445_3.ipynb` | Ortak ön işleme (kategorik kodlama, katman bazlı kontrol) ve temel model (DummyClassifier) | ~5 sn |
+| # | Notebook | Yazan | Ne yapar | Süre* |
+|---|---|---|---|---|
+| 1 | `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb` | Ramazan (Ece'nin katkısıyla) | Ortak hazırlık: veri sözlüğü, doğrulama ve kalite kontrolü, türetilmiş öznitelikler, tekilleştirme, ortak katmanların okunması, EDA (hedefle ilişkiler yalnızca eğitim gruplarında), temel model | ~1 dk |
+| 2 | `RamazanSanuk_21040301028_CyberCloud_FET445_2.ipynb` | Ramazan | Ramazan'ın ön işlemesi, karar ağacı ve HGB | _hazırlanıyor_ |
+| 3 | `EcenurUnlu_25040301008_CyberCloud_FET445_1.ipynb` | Ece | Ece'nin ön işlemesi, lojistik regresyon ve random forest | _hazırlanıyor_ |
+| 4 | `EcenurUnlu_25040301008_CyberCloud_FET445_2.ipynb` | Ece | Dört modelin karşılaştırılması ve final test ([protokol](reports/final_test_protokolu.md)) | _hazırlanıyor_ |
 
-\*Sıradan bir dizüstü bilgisayarda. Model notebook'ları eklendikçe tablo güncellenecek.
+\*Sıradan bir dizüstü bilgisayarda. Model notebook'ları eklendikçe tablo güncellenecek. 2 ve 3 birbirinden
+bağımsızdır; ikisi de yalnızca 1'in ürettiği dosyalara dayanır. 4, ancak 2 ve 3 bittikten sonra çalıştırılır.
 
-Notebook'ları komut satırından baştan çalıştırmak için:
+Ortak hazırlık notebook'unu komut satırından baştan çalıştırmak için:
 
 ```powershell
 jupyter nbconvert --to notebook --execute --inplace notebooks/RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb
-jupyter nbconvert --to notebook --execute --inplace notebooks/RamazanSanuk_21040301028_CyberCloud_FET445_2.ipynb
-jupyter nbconvert --to notebook --execute --inplace notebooks/RamazanSanuk_21040301028_CyberCloud_FET445_3.ipynb
 python scripts/data_dictionary_values.py
 ```
 
 ### Veri hazırlığının özeti
 
 - Ham veri: 1.141.078 kayıt, %15,21 şüpheli; eksik değer ve birebir tekrar yok.
-- Satırların %96'sı, 14 öznitelik açısından tekrar. **Ana veri** her (öznitelikler, `sus`)
-  birleşimini bir kez içerir: **44.217 satır, %10,00 şüpheli.** Etiketi çelişen 16 grupta iki etiket de korunur.
+- Satırların %96'sı, 14 öznitelik açısından tekrar. **Ana veri** her (14 öznitelik, `sus`)
+  birleşimini bir kez içerir: **44.217 satır** (eğitim kümesinde %10,00 şüpheli). Etiketi çelişen 16 grupta iki etiket de korunur.
   Tekilleştirilmemiş veri duyarlılık analizi için saklanır.
 - Ayrım ve çapraz doğrulama **öznitelik grubu bazında** yapılır (`StratifiedGroupKFold`); aynı grup asla eğitim ve
   test tarafına birlikte düşmez. Katmanlar `results/group_splits.parquet` dosyasında, bütün modeller bunu kullanır.
+- Bu güvence 14 sütun içindir. Model 12 sütun gördüğü için, yalnızca süreç numaralarında ayrışan satırlar modele
+  aynı girdi olarak görünür: ana veri 12 sütunda 5.077 farklı girdi; her CV katmanında doğrulama satırlarının ≈ %91'inin
+  birebir aynı girdisi eğitimde var. CV sonuçları eşi olan ve olmayan satırlar için ayrıca raporlanır.
 - Ana model girdileri 12 sütundur (`MODEL_FEATURES`). `evil`, `hostName`, `timestamp` ve meta sütunlar model girdisi
   değildir; süreç numaraları (`processId`, `parentProcessId`) yalnızca ablation'da denenir (`src/features.py`).
   Sızıntı korumalarının testleri: `python -m unittest discover tests`.
 - Katman dosyası notebook'larda yeniden üretilmez: `load_verified_splits()` / `attach_splits()` dosyayı okur ve
   parmak izini doğrular; dosya eksik ya da farklıysa açık hata verir.
-- Kategorik kodlama: nadir eşiği en az 20 kayıt; kodlayıcılar her CV katmanında yalnızca eğitim kısmından öğrenir
-  (`src/features.py`). Temel model (en sık sınıf) CV PR-AUC ≈ 0,10.
+- Modele özel ön işleme (kodlama, ölçekleme, dönüşümler) ortak notebook'ta değil, model notebook'larında ve
+  `Pipeline` içinde yapılır; her CV katmanında yalnızca eğitim kısmından öğrenilir. Ortak kural: nadir kategori
+  eşiği en az 20 kayıt. `src/features.py` içindeki hazır kodlayıcılar kullanılabilir.
+- Temel model (`DummyClassifier(strategy="prior")`) CV PR-AUC ≈ 0,10.
 - Tüm sayılar: `results/data_audit.json`, `results/cv/`.
 
 ## Ekip çalışma düzeni (GitHub)
@@ -125,7 +130,9 @@ python scripts/data_dictionary_values.py
 - PR açıldığında GitHub Actions testleri otomatik çalıştırır (`.github/workflows/tests.yml`). Testler geçmeden PR
   birleştirilmez. PR şablonundaki kontrol listesi doldurulur.
 - Ortak katman dosyası (`results/group_splits.parquet`) hiçbir zaman yeniden üretilmez ya da değiştirilmez.
-- Final test kümesi yalnızca seçilen modelin son değerlendirmesinde, bir kez kullanılır.
+- Final test kümesi en sonda, bir kez kullanılır; model notebook'larında hiç kullanılmaz. Model seçimi önceden CV ile
+  yapılır. Ekip dört modelin de bu tek değerlendirmede raporlanmasını istiyor; bu, öneriden bir değişiklik ve hocanın
+  teyidini bekliyor. Ayrıntılar: [`reports/final_test_protokolu.md`](reports/final_test_protokolu.md).
 
 İlk kez başlarken:
 

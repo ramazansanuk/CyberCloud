@@ -1,7 +1,8 @@
 # Final test kümesinin bağımsızlığı — denetim kaydı
 
-**Tarih:** 03.12.2026 · **Ek:** 12.12.2026 (önceki ayrım çakışması, katman dosyası koruması) · **Kapsam:** `src/`,
-`scripts/`, `tests/`, notebook 1–3; ek: Ece'nin ön deneme dosyaları · **Denetleyen:** Claude Code, ardından Codex
+**Tarih:** 03.12.2026 · **Ek:** 12.12.2026 (önceki ayrım çakışması, katman dosyası koruması; notebook birleştirmesi ve
+final test protokolü değişikliği) · **Kapsam:** `src/`, `scripts/`, `tests/`, notebook 1–3 (12.12.2026'dan beri tek ortak
+hazırlık notebook'u); ek: Ece'nin ön deneme dosyaları · **Denetleyen:** Claude Code, ardından Codex
 tarafından kodla karşılaştırıldı. Bu denetimde final test kümesinde yeni tahmin, skor ya da analiz üretilmedi.
 
 "Test kümesi", birleşik veriden `feature_group` bazında ayrılan %20'lik **final test kümesidir**
@@ -18,10 +19,10 @@ katmanlarda yeniden çalıştırmak bu etkiyi geri almaz (bkz. "Önceki ayrım �
 
 | Kontrol | Durum | Kanıt |
 |---|---|---|
-| Test satırlarıyla `fit`, tahmin ya da skor | Görülmedi | Bütün `.fit(` çağrıları notebook 3'te `X.iloc[tr_idx]` ile yapılıyor; `X` yalnızca eğitim kümesi (`assert`). Ön deneme notebook'larında da görülmedi. |
+| Test satırlarıyla `fit`, tahmin ya da skor | Görülmedi | Bütün `.fit(` çağrıları ortak hazırlık notebook'unun §4 bölümünde (eski notebook 3) `X.iloc[tr_idx]` ile yapılıyor; `X` yalnızca eğitim kümesi. Ön deneme notebook'larında da görülmedi. |
 | Ön işlemenin tüm veriden öğrenilmesi | Görülmedi | Ön işleyiciler eğitilmemiş olarak döner, her katmanda `fit(X.iloc[tr_idx])` ile eğitilir; `tests/test_preprocessing.py` |
 | Test bilgisine bakılarak model, ayar ya da eşik seçimi | Ortak kodda görülmedi; **ön denemede dolaylı etki var** | Ortak kodda henüz model ya da ayar seçimi yok; temel model yalnızca CV'de çalıştı. Ön denemede ayar, eşik ve öznitelik kararları, bugünkü final testin %79,8'ini içeren bir eğitim kümesinde düşünüldü (aşağıda). |
-| Test etiketli betimsel analiz | **Var, aşağıda açıklandı** | Notebook 1 §1.1–§1.6; notebook 2'nin önceki sürümü; ön denemenin veri hazırlama notebook'u |
+| Test etiketli betimsel analiz | **Var, aşağıda açıklandı** | Eski notebook 1 §1.1–§1.6 (birleşik notebook'ta §1.1, §1.3, §2.2, §2.4); eski notebook 2'nin ilk sürümü; ön denemenin veri hazırlama notebook'u |
 | Kararların test bilgisinden etkilenmemiş olması | **Kesin doğrulanamıyor** | Bazı kararlar tüm verinin etiket özetleri görüldükten sonra alındı; bazıları ön denemede düşünüldü (aşağıda) |
 
 ## Önceki tam veri incelemesi (açıklama)
@@ -112,7 +113,8 @@ düşünüldü:
 - Ön deneme sayıları "ön deneme" olarak kalır ve final tablolara girmez. LR ve RF, ortak katmanlarda ve ortak paket
   sürümleriyle yeniden çalıştırılacak.
 - **Ortak katmanlarda yeniden çalıştırmak, ön denemede görülen bilginin kararlar üzerindeki etkisini geri almaz.**
-- Final test, seçilen model için yine yalnızca bir kez kullanılacak. Ancak sonucu "kararlardan tamamen bağımsız bir
+- Final test yine yalnızca bir kez kullanılacak (dört model mi, yalnızca seçilen model mi: aşağıdaki protokol
+  değişikliğine ve hocanın teyidine bağlı). Ancak sonucu "kararlardan tamamen bağımsız bir
   kontrol" olarak sunulmaz. Raporda, tasarım kararlarının bir kısmının final test satırlarının çoğunu içeren bir ön
   denemede düşünüldüğü açıkça yazılır.
 
@@ -125,6 +127,93 @@ kararlaştırılacak. Parmak izleri:
 | `EcenurUnlu_25040301008_CyberCloud_FET445_2.ipynb` (ön deneme sürümü) | `85f96936c41804e3752862dbd9049c6562662bab06c4a3fcb9cdc478a18813fd` |
 | `beth_hazir.csv` | `9649d8165f6cdbdd00aabd917bdc610c3354e5cc83570ba4a85e959a6d8afe67` |
 
+**Ad çakışması uyarısı (12.12.2026).** Yeni notebook düzeninde `EcenurUnlu_25040301008_CyberCloud_FET445_2.ipynb` adı
+**karşılaştırma ve final test** notebook'una verildi. Yukarıdaki parmak izi (`85f96936…`) yalnızca ön deneme sürümüne
+aittir; aynı addaki yeni dosya o ön deneme değildir ve ön deneme sayıları ona taşınmaz.
+
+## Ortak hazırlık notebook'unun birleştirilmesi (12.12.2026)
+
+Eski Ramazan_1 (veri hazırlığı), Ramazan_2 (EDA) ve Ramazan_3 (temel model + ortak ön işleme) tek notebook'ta
+birleştirildi: `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb`. Eski `_2` ve `_3` silindi (git geçmişinde duruyor).
+
+**Bölüm karşılıkları** (bu kayıttaki eski bölüm numaraları için):
+
+| Eski | Yeni |
+|---|---|
+| notebook 1 §1.0 (sözlük özeti) | §1.2 (veri sözlüğü, verinin kendisinden üretilir) |
+| notebook 1 §1.1 / §1.2 | §1.1 / §1.3 |
+| notebook 1 §1.3–§1.7 | §2.1–§2.5 |
+| notebook 1 §1.8 (hazırlık günlüğü) | §5 |
+| notebook 2 §2.1–§2.5 | §3.1, §3.2, §3.3, §3.6, §3.7 |
+| notebook 3 §3.1 (kardinalite) | §3.8 |
+| notebook 3 §3.2 (ortak kodlama tabloları) | **Çıkarıldı** — kodlama artık model notebook'larında |
+| notebook 3 §3.3 (temel model) | §4 (`strategy="prior"`) |
+
+**Hedef etiketi nerede kullanılıyor?**
+- **Tam veride, ayrımdan önce** yalnızca üç zorunlu kontrol var:
+  1. dosya bazında `sus`/`evil` sayılarının makaleyle karşılaştırılması (§1.1)
+  2. `evil` ⇒ `sus` sızıntı kontrolü (§1.3)
+  3. tekilleştirme ve çelişkili gruplar (§2.2)
+- §2.4'te final test kümesinin yalnızca satır sayısı yazdırılıyor. Önceki sürümlerdeki test şüpheli sayısı ve oranı,
+  tam verinin test tarafındaki oran ve tüm veri üzerinden şüpheli özetleri Codex incelemesinden sonra çıkarıldı
+  (aşağıda).
+- **EDA'nın tamamı (§3) yalnızca eğitim gruplarında.** Tam veri ve test grupları §3'ün başında bellekten siliniyor.
+  Ece'nin notebook'undan uyarlanan hedef etiketli tablolar ve şekil bu kuralla yeniden hesaplandı (Tablo 1b, 4a–4c,
+  5, 7; Şekil 3). Veri sözlüğü tablosu (§1.2) ve değer aralığı kontrolü (§1.3) etiket kullanmıyor.
+
+**Yeniden çalıştırma.** Notebook baştan yeniden çalıştırıldı (Python 3.13.1, paketler `requirements.txt` ile aynı).
+- Katman dosyasının SHA-256 değeri işlemden önce ve sonra aynı: `ac279649…`.
+- `data/processed/main.parquet`, `full.parquet`, `results/data_audit.json` ve `results/label_conflicts.json` bayt
+  bayt aynı çıktı.
+- Önceki notebook'lardaki bütün sayılar yeni çıktıda aynı. `results/cv/baseline_dummy.json` dosyasında yalnızca
+  model adı değişti (`most_frequent` → `prior`); skorlar aynı.
+- Final test kümesinde tahmin ya da skor üretilmedi.
+
+## Protokol değişikliği: final testte dört model (12.12.2026)
+
+- **Ne değişti?** Öneri, final testin yalnızca seçilen model için kullanılmasını öngörüyordu. Ekip (Ece onayladı) dört
+  modelin ve temel modelin aynı tek değerlendirmede raporlanmasını istiyor.
+- **Ne zaman?** Final test kümesinde herhangi bir model tahmini ya da skoru üretilmeden önce; henüz hiçbir model
+  eğitilmedi. (Ayrımdan önce tüm veride görülen etiket özetleri yukarıda kayıtlı.)
+- **Koşullar:** Model seçimi önceden CV ile yapılır. Öznitelikler, ayarlar, eşikler ve kırılımlar testten önce
+  sabitlenir; test sonucuna göre hiçbir ayar ya da seçim değişmez. Ablation ve ek denemeler yalnızca CV'de yapılır.
+- **Durum:** Öneriden değişiklik olduğu için **hocanın teyidi bekleniyor**. Onaylanmazsa yalnızca seçilen model
+  değerlendirilir. Ayrıntılar: `reports/final_test_protokolu.md`.
+- Bu değişiklik yukarıdaki sınırlılıkları (tam veri incelemesi, ön denemedeki ayrım çakışması) **ortadan kaldırmaz**.
+
+## Codex incelemesi sonrası düzeltmeler (12.12.2026)
+
+**Notebook'tan çıkarılan gereksiz test etiketi özetleri:**
+- §2.4: final test kümesinin şüpheli sayısı ve oranı (artık yalnızca satır sayısı);
+- §2.4: tam verinin test tarafındaki şüpheli oranı;
+- §2.2: tekilleştirme tablosundaki tüm veri şüpheli sayıları ve oranları (ham veri dahil); sınıf oranları §3.2'de
+  yalnızca eğitimde;
+- §2.2: 39.060 karşılaştırmasındaki şüpheli oranları (yalnızca satır sayıları kaldı);
+- §2.5: `data_audit.json` özetinin yazdırılması.
+
+**Kalanlar ve nedeni:**
+- Makaleyle doğrulama (§1.1);
+- `evil` ⇒ `sus` kontrolü (§1.3);
+- etiketi çelişen 16 grubun gösterimi (§2.2).
+
+Üçü de ayrımdan önce zorunlu adımlar. `results/data_audit.json` dosyası değiştirilmedi; içinde tüm veriye ait
+`raw_sus` ve `main_sus` duruyor (veri bütünlüğü kaydı).
+
+**14 ve 12 sütun farkı.**
+- Tekilleştirme ve grup ayrımı 14 sütunla, ana model 12 sütunla çalışıyor.
+- Etiketsiz sayım: ana veri 12 sütunda 5.077 farklı girdi. Her CV katmanında doğrulama satırlarının %90,6–91,1'inin
+  birebir aynı girdisi eğitim kısmında var.
+- Yalnızca eğitim: 128 girdi (10.781 satır) iki etiketle görülüyor.
+- Final test satırlarının eğitimde eşi olup olmadığı hesaplanmadı; protokolde önceden kayıtlı bir kırılım (§4.2).
+- Bu durum bir sızıntı hatası değil, karar düzeyinde bir sınırlılık: grup ayrımı aynı model girdisinin iki tarafa
+  düşmesini engellemiyor. Katman dosyası ve kararlar değişmedi.
+
+**Diğer:**
+- "Tek olay" ifadesi "tek 14 öznitelik birleşimi (142.401 kayıt)" olarak düzeltildi.
+- "Sunucu" sayımları "`hostName` değeri" olarak düzeltildi.
+- Bilinmeyen kategori açıklamaları kodla uyumlu hâle getirildi; iki yeni test eklendi.
+- Hazırlık günlüğü, orijinal training dosyasındaki 1.269 şüpheliyi yazacak şekilde düzeltildi.
+
 ## Kararlar ve kaynakları
 
 | Karar | Kaynağı | Değerlendirme |
@@ -135,9 +224,9 @@ kararlaştırılacak. Parmak izleri:
 | Tekilleştirme politikası: 14 öznitelik + `sus` | **Tüm verinin etiket özetleri görüldükten sonra seçildi** | Veri tanımı kararı olması etkilenme riskini ortadan kaldırmaz. **Yöntemsel sınırlılık** olarak raporlanır. |
 | Çelişkili gruplarda iki etiketin de korunması | Tüm veride çelişkiler tespit edildikten sonra | Tekilleştirme `(öznitelikler, sus)` ile yapıldığı için **etiketi kullanır**. Politika şudur: çelişkili gruplarda bir etiket keyfi olarak seçilmez, iki etiket de korunur. |
 | Grup bazlı ayrım ve CV | Tüm verideki çelişki ve tekrar analizinden sonra | Sızıntıyı önlemek için alındı; yine de tam veri incelemesinden sonra alındığı belirtilir. |
-| Nadir kategori eşiği = 20 | Eğitim kümesi kardinalitesi, etiket kullanılmadı | Tablo notebook 3 §3.1'de kalıcı ve yeniden üretilebilir. |
+| Nadir kategori eşiği = 20 | Eğitim kümesi kardinalitesi, etiket kullanılmadı | Tablo ortak hazırlık notebook'unun §3.8 bölümünde (eski notebook 3 §3.1) kalıcı ve yeniden üretilebilir. Ekip ortak eşik olarak korudu (12.12.2026). |
 | LR'ye `processId`/`parentProcessId` verilmemesi | Proje Önerisi (CLAUDE.md §5.2 öneri metni) | — |
-| HGB kategorik listesi | Eğitim kümesi kardinalitesi ve öneri | Notebook 3 §3.1–§3.2 |
+| HGB kategorik listesi | Eğitim kümesi kardinalitesi ve öneri | Kardinalite: ortak hazırlık notebook'u §3.8. Katman bazlı kodlayıcı tablosu (eski notebook 3 §3.2) ortak notebook'tan çıkarıldı; HGB notebook'unda gösterilecek. |
 | Ana modellerde süreç numaralarının olmaması (**kesinleşti 12.12.2026**; Ece önerdi, Ramazan onayladı) | Ece'nin ön denemesi (bugünkü final testin %79,8'ini içeren eğitim kümesi) | Ön denemeden etkilenmiş olabilir; ortak katmanlarda yeniden değerlendirmek bu etkiyi geri almaz. Asıl gerekçe anlam: numaralar işletim sisteminin süreç açılırken verdiği etiketlerdir. Karar ortak katmanlarda skor görülmeden sabitlendi ve yeni skorlara bakılarak geri alınmayacak. Kodda: `MODEL_FEATURES`, `tests/test_guards.py`. |
 | LR ön işlemesi, ayar aralıkları, 1-SS kuralı, eşikler (ön deneme) | Aynı ön deneme | Ortak katmanlarda yeniden üretilecek; sınırlılık olarak raporlanır. |
 
@@ -161,8 +250,8 @@ denetliyor:
 - Dosya eksikse ya da bir kontrol başarısız olursa yeni ayrım üretilmez, açık hata verilir.
 - Testler: `tests/test_split_protection.py`. Hiçbir notebook'ta `make_group_splits(` ya da `save_splits(` çağrısı
   bulunmadığını da denetler.
-- Notebook 1'deki ayrım hücresinin kodu değişti, ama notebook yeniden çalıştırılmadı. Görünen çıktı 02.12.2026'daki ilk
-  çalıştırmadan kalıyor; okunan dosya aynı olduğu için tablolar değişmez.
+- 12.12.2026'daki birleştirmede ortak hazırlık notebook'u baştan yeniden çalıştırıldı. Ayrım hücresi dosyayı okudu ve
+  üç doğrulamadan geçti; tablolar 02.12.2026'daki ilk çalıştırmayla aynı çıktı.
 
 **Ortam kuralı.** Anaconda da venv de kullanılabilir. Ancak ortak sonuçlar için paket sürümleri `requirements.txt` ile
 aynı olmalıdır. Ayrım artık dosyadan okunduğu için sürüm farkı ayrımı değiştiremez, ama model sonuçlarını
@@ -181,4 +270,5 @@ değiştirebilir.
 - **§10.2 (sınırlılıklar):** Test bilgisinin kararlar üzerindeki etkisinin kesin olarak dışlanamadığı yazılır.
 - **§6.1, §8.1, §10.2 (ek, 12.12.2026):** Ön denemedeki ayrım çakışması (final testin %79,8'i) ve bu ön denemede düşünülen kararlar yazılır.
 - **§9 (sonuçlar):** Final test sonucu verilirken bu sınırlılık hatırlatılır. Sonuç "tamamen bağımsız doğrulama" olarak sunulmaz.
-- Mevcut test ayrımı ve CV katmanları değiştirilmez; final test kümesi yalnızca seçilen modelin son değerlendirmesinde bir kez kullanılır.
+- Mevcut test ayrımı ve CV katmanları değiştirilmez; final test kümesi en sonda bir kez kullanılır. Dört modelin
+  raporlanması hocanın teyidine bağlıdır; seçim önceden CV ile yapılır (`reports/final_test_protokolu.md`).
