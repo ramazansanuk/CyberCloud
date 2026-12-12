@@ -52,6 +52,19 @@ class LinearPreprocessorTest(unittest.TestCase):
         col = names.index("processName_infrequent_sklearn")
         self.assertEqual(Z[:, col].tolist(), [0.0, 1.0, 1.0])
 
+    def test_unseen_without_infrequent_column_is_all_zero(self):
+        # userId eğitimde tek değerli ve sık (nadir değer yok, "infrequent" sütunu yok):
+        # görülmemiş bir userId için userId'nin bütün one-hot sütunları 0 olur.
+        valid = VALID.copy()
+        valid.loc[2, "userId"] = 1001
+        names = list(self.pre.get_feature_names_out())
+        self.assertNotIn("userId_infrequent_sklearn", names)
+        cols = [i for i, n in enumerate(names) if n.startswith("userId_")]
+        Z = self.pre.transform(valid)
+        Z = Z.toarray() if hasattr(Z, "toarray") else np.asarray(Z)
+        self.assertTrue(cols)
+        self.assertEqual(Z[2, cols].tolist(), [0.0] * len(cols))
+
     def test_high_cardinality_ids_excluded(self):
         names = list(self.pre.get_feature_names_out())
         for c in LINEAR_DROPPED:
@@ -65,6 +78,13 @@ class TreePreprocessorTest(unittest.TestCase):
         self.assertEqual(codes[2], -1)          # görülmemiş
         self.assertNotEqual(codes[0], codes[1])  # sık ve nadir farklı kod
         self.assertEqual(len(pre.transform(TRAIN)["processName"].unique()), 2)  # sshd + 'diğer'
+
+    def test_other_categoricals_pass_through_raw(self):
+        # Ağaç ön işleyicisi yalnızca processName'i kodlar; userId gibi sütunlar ham değerle geçer (nadir eşiği yok).
+        valid = VALID.copy()
+        valid.loc[2, "userId"] = 1001
+        pre = make_tree_preprocessor().fit(TRAIN)
+        self.assertEqual(pre.transform(valid)["userId"].tolist(), [0, 0, 1001])
 
 
 class MainModelInputsTest(unittest.TestCase):
