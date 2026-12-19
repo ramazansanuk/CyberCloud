@@ -15,143 +15,203 @@
     "isSystemUser",
     "isDefaultMount"
   ],
-  "preprocessing": "one-hot (min_frequency=20): userId, mountNamespace, processName, eventId, returnSign; returnValue: işaretli log + StandardScaler; stackDepth: log1p + StandardScaler; argsNum: StandardScaler; ikililer olduğu gibi",
+  "preprocessing": "one-hot (min_frequency=20): userId, mountNamespace, processName, eventId, returnSign; returnValue: işaretli log + StandardScaler; stackDepth: log1p + StandardScaler; argsNum: StandardScaler; ikililer olduğu gibi; ardından L1 öznitelik seçimi (SelectFromModel, C=0.1, eşik 1e-5)",
   "params": {
     "n_estimators": 200,
     "max_depth": 15,
     "max_features": 0.3,
     "min_samples_leaf": 1,
     "class_weight": "balanced",
-    "random_state": 42
+    "random_state": 42,
+    "feature_selection": {
+      "method": "L1 (SelectFromModel)",
+      "C": 0.1,
+      "threshold": 1e-05,
+      "selected_columns": [
+        "userId_100",
+        "userId_109",
+        "userId_1000",
+        "userId_1001",
+        "mountNamespace_4026531840",
+        "mountNamespace_4026532231",
+        "processName_(time-dir)",
+        "processName_amazon-ssm-agen",
+        "processName_cat",
+        "processName_cut",
+        "processName_date",
+        "processName_grep",
+        "processName_landscape-sysin",
+        "processName_mv",
+        "processName_ps",
+        "processName_rm",
+        "processName_run-parts",
+        "processName_sh",
+        "processName_sshd",
+        "processName_systemd-tmpfile",
+        "processName_systemd-user-ru",
+        "processName_uname",
+        "processName_infrequent_sklearn",
+        "eventId_3",
+        "eventId_4",
+        "eventId_32",
+        "eventId_33",
+        "eventId_41",
+        "eventId_49",
+        "eventId_56",
+        "eventId_217",
+        "eventId_1005",
+        "eventId_infrequent_sklearn",
+        "returnSign_0",
+        "returnValue",
+        "stackDepth",
+        "argsNum",
+        "isOSParent",
+        "isSystemUser",
+        "isDefaultMount"
+      ],
+      "represented_features": [
+        "userId",
+        "mountNamespace",
+        "processName",
+        "eventId",
+        "argsNum",
+        "returnValue",
+        "stackDepth",
+        "returnSign",
+        "isOSParent",
+        "isSystemUser",
+        "isDefaultMount"
+      ]
+    }
   },
-  "selection_rule": "GridSearchCV (max_features, min_samples_leaf, max_depth), en yüksek ortalama PR-AUC",
-  "threshold": 0.6179896501001473,
+  "selection_rule": "GridSearchCV (max_features, min_samples_leaf, max_depth), en yüksek ortalama PR-AUC; L1 seçimi: PR-AUC farkı tüm özniteliklere göre 1 SS içindeyse seçimli küme",
+  "threshold": 0.6620586336917803,
   "threshold_rule": "select_threshold: F1'i en yüksek yapan eşik, bütün eğitim katmanlarının OOF olasılıklarından",
   "per_fold": [
     {
       "katman": 0,
       "val_satir": 7075,
       "val_pozitif_orani": 0.09992932862190813,
-      "pr_auc": 0.93374069212506,
-      "f1": 0.9093588798820929,
-      "recall": 0.8727015558698727,
-      "precision": 0.9492307692307692,
-      "accuracy": 0.9826148409893993
+      "pr_auc": 0.9281456477297055,
+      "f1": 0.9007194244604316,
+      "recall": 0.8854314002828855,
+      "precision": 0.9165446559297218,
+      "accuracy": 0.9804946996466432
     },
     {
       "katman": 1,
       "val_satir": 7075,
       "val_pozitif_orani": 0.09992932862190813,
-      "pr_auc": 0.9366083123390964,
-      "f1": 0.9001426533523538,
-      "recall": 0.8925035360678925,
-      "precision": 0.9079136690647482,
-      "accuracy": 0.9802120141342756
+      "pr_auc": 0.9364490289711418,
+      "f1": 0.9017094017094017,
+      "recall": 0.8953323903818954,
+      "precision": 0.9081779053084649,
+      "accuracy": 0.9804946996466432
     },
     {
       "katman": 2,
       "val_satir": 7076,
       "val_pozitif_orani": 0.10005652911249294,
-      "pr_auc": 0.9233683358489373,
-      "f1": 0.9021339220014717,
-      "recall": 0.865819209039548,
-      "precision": 0.9416282642089093,
-      "accuracy": 0.9812040700960994
+      "pr_auc": 0.9221932032603618,
+      "f1": 0.8991228070175439,
+      "recall": 0.8686440677966102,
+      "precision": 0.9318181818181818,
+      "accuracy": 0.9804974561899378
     },
     {
       "katman": 3,
       "val_satir": 7074,
       "val_pozitif_orani": 0.09994345490528697,
-      "pr_auc": 0.9338665852033934,
-      "f1": 0.9028077753779697,
-      "recall": 0.8868458274398868,
-      "precision": 0.9193548387096774,
-      "accuracy": 0.9809160305343512
+      "pr_auc": 0.9325131051902802,
+      "f1": 0.9011461318051576,
+      "recall": 0.8896746817538896,
+      "precision": 0.9129172714078374,
+      "accuracy": 0.9804919423240034
     },
     {
       "katman": 4,
       "val_satir": 7074,
       "val_pozitif_orani": 0.09994345490528697,
-      "pr_auc": 0.9343693795172897,
-      "f1": 0.9113193943763518,
-      "recall": 0.8939179632248939,
-      "precision": 0.9294117647058824,
-      "accuracy": 0.9826123833757422
+      "pr_auc": 0.936746694539327,
+      "f1": 0.9102656137832017,
+      "recall": 0.8967468175388967,
+      "precision": 0.924198250728863,
+      "accuracy": 0.982329657902177
     }
   ],
   "mean": {
-    "pr_auc": 0.9323906610067553,
-    "f1": 0.9051525249980481,
-    "recall": 0.8823576183284189,
-    "precision": 0.9295078611839973,
-    "accuracy": 0.9815118678259734
+    "pr_auc": 0.9312095359381634,
+    "f1": 0.9025926757551475,
+    "recall": 0.8871658715508355,
+    "precision": 0.9187312530386137,
+    "accuracy": 0.9808616911418809
   },
   "std": {
-    "pr_auc": 0.00517463035426537,
-    "f1": 0.004884473566253495,
-    "recall": 0.012484828452360082,
-    "precision": 0.016623022472522155,
-    "accuracy": 0.0010685346759633444
+    "pr_auc": 0.0061337869893495186,
+    "f1": 0.004395898653599014,
+    "recall": 0.011300954488101105,
+    "precision": 0.009368998162286802,
+    "accuracy": 0.0008206206817139442
   },
   "per_fold_selected_threshold": [
     {
       "katman": 0,
-      "esik": 0.6815670687748022,
-      "pr_auc": 0.93374069212506,
-      "f1": 0.9076127124907613,
-      "recall": 0.8684582743988685,
-      "precision": 0.9504643962848297,
-      "accuracy": 0.9823321554770318
+      "esik": 0.7212315562902438,
+      "pr_auc": 0.9281456477297055,
+      "f1": 0.9085545722713865,
+      "recall": 0.8712871287128713,
+      "precision": 0.9491525423728814,
+      "accuracy": 0.9824734982332155
     },
     {
       "katman": 1,
-      "esik": 0.8192820304983064,
-      "pr_auc": 0.9366083123390964,
-      "f1": 0.9065489330389993,
-      "recall": 0.8712871287128713,
-      "precision": 0.9447852760736196,
-      "accuracy": 0.9820494699646644
+      "esik": 0.8172183772073608,
+      "pr_auc": 0.9364490289711418,
+      "f1": 0.9006622516556292,
+      "recall": 0.8656294200848657,
+      "precision": 0.9386503067484663,
+      "accuracy": 0.9809187279151943
     },
     {
       "katman": 2,
-      "esik": 0.8068237184648288,
-      "pr_auc": 0.9233683358489373,
-      "f1": 0.9059443190368698,
-      "recall": 0.8502824858757062,
-      "precision": 0.9694041867954911,
-      "accuracy": 0.9823346523459582
+      "esik": 0.8175157697451092,
+      "pr_auc": 0.9221932032603618,
+      "f1": 0.9019607843137255,
+      "recall": 0.844632768361582,
+      "precision": 0.9676375404530745,
+      "accuracy": 0.9816280384397965
     },
     {
       "katman": 3,
-      "esik": 0.8152348562805699,
-      "pr_auc": 0.9338665852033934,
-      "f1": 0.9096296296296297,
-      "recall": 0.8684582743988685,
-      "precision": 0.9548989113530326,
-      "accuracy": 0.9827537461125248
+      "esik": 0.7797608369500628,
+      "pr_auc": 0.9325131051902802,
+      "f1": 0.9090909090909091,
+      "recall": 0.8769448373408769,
+      "precision": 0.943683409436834,
+      "accuracy": 0.9824710206389595
     },
     {
       "katman": 4,
-      "esik": 0.8006922689114121,
-      "pr_auc": 0.9343693795172897,
-      "f1": 0.9153046062407132,
-      "recall": 0.8712871287128713,
-      "precision": 0.9640062597809077,
+      "esik": 0.7505988716953166,
+      "pr_auc": 0.936746694539327,
+      "f1": 0.9155555555555556,
+      "recall": 0.8741159830268741,
+      "precision": 0.9611197511664075,
       "accuracy": 0.9838846480067854
     }
   ],
   "mean_selected_threshold": {
-    "pr_auc": 0.9323906610067553,
-    "f1": 0.9090080400873946,
-    "recall": 0.8659546584198372,
-    "precision": 0.9567118060575762,
-    "accuracy": 0.982670934381393
+    "pr_auc": 0.9312095359381634,
+    "f1": 0.9071648145774411,
+    "recall": 0.8665220275054141,
+    "precision": 0.9520487100355327,
+    "accuracy": 0.9822751866467904
   },
   "std_selected_threshold": {
-    "pr_auc": 0.00517463035426537,
-    "f1": 0.0037885898476529563,
-    "recall": 0.008874452899279437,
-    "precision": 0.009985795129264926,
-    "accuracy": 0.0007235387553428848
+    "pr_auc": 0.0061337869893495186,
+    "f1": 0.00602932534000057,
+    "recall": 0.012931992583497138,
+    "precision": 0.012074546294421845,
+    "accuracy": 0.001109822665953339
   }
 }
