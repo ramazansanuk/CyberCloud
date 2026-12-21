@@ -1,0 +1,355 @@
+{
+  "model": "GaussianNB",
+  "data": "main (deduplicated) — training set only, shared group folds",
+  "features": [
+    "userId",
+    "mountNamespace",
+    "processName",
+    "eventId",
+    "argsNum",
+    "returnValue",
+    "stackDepth",
+    "returnSign",
+    "isOSProcess",
+    "isOSParent",
+    "isSystemUser",
+    "isDefaultMount"
+  ],
+  "preprocessing": "one-hot (min_frequency=20): userId, mountNamespace, processName, eventId, returnSign; returnValue: işaretli log + StandardScaler; stackDepth: log1p + StandardScaler; argsNum: StandardScaler; ikililer olduğu gibi; NB için yoğun matris; ardından L1 öznitelik seçimi (SelectFromModel, C=0.1, eşik 1e-5)",
+  "params": {
+    "var_smoothing": 0.01,
+    "priors": [
+      0.5,
+      0.5
+    ],
+    "feature_selection": {
+      "method": "L1 (SelectFromModel)",
+      "C": 0.1,
+      "threshold": 1e-05,
+      "selected_columns": [
+        "userId_100",
+        "userId_109",
+        "userId_1000",
+        "userId_1001",
+        "mountNamespace_4026531840",
+        "mountNamespace_4026532231",
+        "processName_(time-dir)",
+        "processName_amazon-ssm-agen",
+        "processName_cat",
+        "processName_cut",
+        "processName_date",
+        "processName_grep",
+        "processName_landscape-sysin",
+        "processName_mv",
+        "processName_ps",
+        "processName_rm",
+        "processName_run-parts",
+        "processName_sh",
+        "processName_sshd",
+        "processName_systemd-tmpfile",
+        "processName_systemd-user-ru",
+        "processName_uname",
+        "processName_infrequent_sklearn",
+        "eventId_3",
+        "eventId_4",
+        "eventId_32",
+        "eventId_33",
+        "eventId_41",
+        "eventId_49",
+        "eventId_56",
+        "eventId_217",
+        "eventId_1005",
+        "eventId_infrequent_sklearn",
+        "returnSign_0",
+        "returnValue",
+        "stackDepth",
+        "argsNum",
+        "isOSParent",
+        "isSystemUser",
+        "isDefaultMount"
+      ],
+      "represented_features": [
+        "userId",
+        "mountNamespace",
+        "processName",
+        "eventId",
+        "argsNum",
+        "returnValue",
+        "stackDepth",
+        "returnSign",
+        "isOSParent",
+        "isSystemUser",
+        "isDefaultMount"
+      ]
+    }
+  },
+  "selection_rule": "GridSearchCV (var_smoothing: 1e-9–1), en yüksek ortalama PR-AUC; L1 seçimi: PR-AUC farkı tüm özniteliklere göre 1 SS içindeyse seçimli küme",
+  "split_sha256": "ac279649ceda185d04496245cee9112033a85d0c9223f8d6fbd0d1098921ac0f",
+  "threshold": 0.9999051890455765,
+  "threshold_rule": "select_threshold: F1'i en yüksek yapan eşik, bütün eğitim katmanlarının OOF olasılıklarından",
+  "per_fold": [
+    {
+      "katman": 0,
+      "val_satir": 7075,
+      "val_pozitif_orani": 0.09992932862190813,
+      "pr_auc": 0.9139221348741513,
+      "f1": 0.7751078250154035,
+      "recall": 0.8896746817538896,
+      "precision": 0.6866812227074236,
+      "accuracy": 0.9484098939929329
+    },
+    {
+      "katman": 1,
+      "val_satir": 7075,
+      "val_pozitif_orani": 0.09992932862190813,
+      "pr_auc": 0.9136794548650314,
+      "f1": 0.7676272225628449,
+      "recall": 0.8854314002828855,
+      "precision": 0.6774891774891775,
+      "accuracy": 0.9464310954063604
+    },
+    {
+      "katman": 2,
+      "val_satir": 7076,
+      "val_pozitif_orani": 0.10005652911249294,
+      "pr_auc": 0.910893602263974,
+      "f1": 0.8417462482946794,
+      "recall": 0.8714689265536724,
+      "precision": 0.8139841688654353,
+      "accuracy": 0.9672131147540983
+    },
+    {
+      "katman": 3,
+      "val_satir": 7074,
+      "val_pozitif_orani": 0.09994345490528697,
+      "pr_auc": 0.9176902257092453,
+      "f1": 0.7795765877957659,
+      "recall": 0.8854314002828855,
+      "precision": 0.696329254727475,
+      "accuracy": 0.9499575911789653
+    },
+    {
+      "katman": 4,
+      "val_satir": 7074,
+      "val_pozitif_orani": 0.09994345490528697,
+      "pr_auc": 0.9214420717254338,
+      "f1": 0.7632850241545893,
+      "recall": 0.8939179632248939,
+      "precision": 0.6659641728134879,
+      "accuracy": 0.944585807181227
+    }
+  ],
+  "mean": {
+    "pr_auc": 0.9155254978875671,
+    "f1": 0.7854685815646566,
+    "recall": 0.8851848744196454,
+    "precision": 0.7080895993205998,
+    "accuracy": 0.9513195005027167
+  },
+  "std": {
+    "pr_auc": 0.00409649232217576,
+    "f1": 0.032092292492973795,
+    "recall": 0.008436142273627994,
+    "precision": 0.0602520155843639,
+    "accuracy": 0.009112720657871285
+  },
+  "per_fold_selected_threshold": [
+    {
+      "katman": 0,
+      "threshold": 0.999999999918133,
+      "pr_auc": 0.9139221348741513,
+      "f1": 0.8948995363214838,
+      "recall": 0.8189533239038189,
+      "precision": 0.9863713798977853,
+      "accuracy": 0.9807773851590106
+    },
+    {
+      "katman": 1,
+      "threshold": 0.9999999950263962,
+      "pr_auc": 0.9136794548650314,
+      "f1": 0.882525697503671,
+      "recall": 0.8500707213578501,
+      "precision": 0.917557251908397,
+      "accuracy": 0.9773851590106007
+    },
+    {
+      "katman": 2,
+      "threshold": 0.9999999470241111,
+      "pr_auc": 0.910893602263974,
+      "f1": 0.8933038999264165,
+      "recall": 0.8573446327683616,
+      "precision": 0.9324116743471582,
+      "accuracy": 0.9795081967213115
+    },
+    {
+      "katman": 3,
+      "threshold": 0.9999999962318711,
+      "pr_auc": 0.9176902257092453,
+      "f1": 0.893740902474527,
+      "recall": 0.8684582743988685,
+      "precision": 0.9205397301349325,
+      "accuracy": 0.9793610404297427
+    },
+    {
+      "katman": 4,
+      "threshold": 0.9999996297371602,
+      "pr_auc": 0.9214420717254338,
+      "f1": 0.902102973168963,
+      "recall": 0.8797736916548797,
+      "precision": 0.9255952380952381,
+      "accuracy": 0.9809160305343512
+    }
+  ],
+  "mean_selected_threshold": {
+    "pr_auc": 0.9155254978875671,
+    "f1": 0.8933146018790122,
+    "recall": 0.8549201288167557,
+    "precision": 0.9364950548767024,
+    "accuracy": 0.9795895623710033
+  },
+  "std_selected_threshold": {
+    "pr_auc": 0.00409649232217576,
+    "f1": 0.007005886658138747,
+    "recall": 0.02304336672076237,
+    "precision": 0.028444421987926502,
+    "accuracy": 0.001422030026584022
+  },
+  "fold_diagnostics": [
+    {
+      "katman": 0,
+      "val_satir": 7075,
+      "val_pozitif_orani": 0.09992932862190813,
+      "threshold": 0.999999999918133,
+      "fit_seconds": 0.9002348000067286,
+      "train_ap": 0.9135913579240315,
+      "counts": {
+        "tn": 6360,
+        "fp": 8,
+        "fn": 128,
+        "tp": 579
+      }
+    },
+    {
+      "katman": 1,
+      "val_satir": 7075,
+      "val_pozitif_orani": 0.09992932862190813,
+      "threshold": 0.9999999950263962,
+      "fit_seconds": 1.233661399994162,
+      "train_ap": 0.9166006357990274,
+      "counts": {
+        "tn": 6314,
+        "fp": 54,
+        "fn": 106,
+        "tp": 601
+      }
+    },
+    {
+      "katman": 2,
+      "val_satir": 7076,
+      "val_pozitif_orani": 0.10005652911249294,
+      "threshold": 0.9999999470241111,
+      "fit_seconds": 1.6535578000039095,
+      "train_ap": 0.9172008683922063,
+      "counts": {
+        "tn": 6324,
+        "fp": 44,
+        "fn": 101,
+        "tp": 607
+      }
+    },
+    {
+      "katman": 3,
+      "val_satir": 7074,
+      "val_pozitif_orani": 0.09994345490528697,
+      "threshold": 0.9999999962318711,
+      "fit_seconds": 1.1345068999944488,
+      "train_ap": 0.9147714060158403,
+      "counts": {
+        "tn": 6314,
+        "fp": 53,
+        "fn": 93,
+        "tp": 614
+      }
+    },
+    {
+      "katman": 4,
+      "val_satir": 7074,
+      "val_pozitif_orani": 0.09994345490528697,
+      "threshold": 0.9999996297371602,
+      "fit_seconds": 1.3430778000038117,
+      "train_ap": 0.9155332660561771,
+      "counts": {
+        "tn": 6317,
+        "fp": 50,
+        "fn": 85,
+        "tp": 622
+      }
+    }
+  ],
+  "mean_fit_seconds": 1.253007740000612,
+  "mean_train_ap": 0.9155395068374566,
+  "counts_05": {
+    "tn": 30522,
+    "fp": 1316,
+    "fn": 406,
+    "tp": 3130
+  },
+  "counts_selected": {
+    "tn": 31629,
+    "fp": 209,
+    "fn": 513,
+    "tp": 3023
+  },
+  "subgroups": {
+    "gorulmus": {
+      "rows": 32113,
+      "positives": 1767,
+      "positive_rate": 0.055024444928845014,
+      "mean": {
+        "pr_auc": 0.819844333868985,
+        "f1": 0.8359048879479986,
+        "recall": 0.7457438263343633,
+        "precision": 0.9516232798576674,
+        "accuracy": 0.9839016997248095
+      },
+      "std": {
+        "pr_auc": 0.009369266814900683,
+        "f1": 0.009014892559151937,
+        "recall": 0.02063370318940413,
+        "precision": 0.016014828377746967,
+        "accuracy": 0.0009455367263847636
+      },
+      "counts": {
+        "tn": 30278,
+        "fp": 68,
+        "fn": 449,
+        "tp": 1318
+      }
+    },
+    "gorulmemis": {
+      "rows": 3261,
+      "positives": 1769,
+      "positive_rate": 0.5424716344679547,
+      "mean": {
+        "pr_auc": 0.989011312476741,
+        "f1": 0.9434420154036622,
+        "recall": 0.9644461059142417,
+        "precision": 0.9250922257978615,
+        "accuracy": 0.9372323323185887
+      },
+      "std": {
+        "pr_auc": 0.003028716072791742,
+        "f1": 0.009233721554999328,
+        "recall": 0.030487598462202684,
+        "precision": 0.03763654266910936,
+        "accuracy": 0.010852452319796606
+      },
+      "counts": {
+        "tn": 1351,
+        "fp": 141,
+        "fn": 64,
+        "tp": 1705
+      }
+    }
+  }
+}
