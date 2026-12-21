@@ -3,3 +3,11 @@
 *.png binary
 *.pdf binary
 *.mp4 binary
+
+# Kayıtlı SHA-256 değerleri bu altı JSON dosyasının CRLF satır sonlarını da kapsar.
+results/cv/baseline_dummy.json text eol=crlf
+results/cv/dt.json text eol=crlf
+results/cv/knn.json text eol=crlf
+results/cv/hgb.json text eol=crlf
+results/cv/adaboost.json text eol=crlf
+results/ramazan_cv_selection.json text eol=crlf
