@@ -2,15 +2,18 @@
 
 FET445 Veri Madenciliği (Güz 2026) final projesi. Bulut sunucularından toplanan çekirdek düzeyindeki süreç
 kayıtlarında, bir olayın şüpheli (`sus = 1`) olup olmadığını olayın kendi öznitelikleriyle tahmin etmeye
-çalışıyoruz. Rota: **ikili sınıflandırma**. Karşılaştırılan modeller: temel model (`DummyClassifier`, `prior`), lojistik
-regresyon, karar ağacı, random forest ve histogram tabanlı gradient boosting.
+çalışıyoruz. Bu bir **ikili sınıflandırma** problemi. Bir olayın şüpheli olması,
+kötü amaçlı olduğunun kesinleştiği anlamına gelmez. Hedefimiz `sus`. `evil` model girdilerine girmez.
 
-## Ekip
+## Ekip ve karşılaştırma planı
 
-| Üye | Öğrenci no | Sorumlu olduğu modeller |
-|---|---|---|
-| Ecenur Ünlü | 25040301008 | Lojistik regresyon, Random forest |
-| Ramazan Sanuk | 21040301028 | Karar ağacı, Gradient boosting |
+| Üye | Öğrenci no | İki temel model | İki topluluk modeli | Öznitelik seçimi |
+|---|---|---|---|---|
+| Ecenur Ünlü | 25040301008 | Lojistik regresyon, GaussianNB | Random Forest, Extra Trees | L1 |
+| Ramazan Sanuk | 21040301028 | Karar ağacı, k-NN | HistGradientBoosting (HGB), AdaBoost | Karşılıklı bilgi (MI) |
+
+Her algoritmada önce 12 girdinin tamamını, sonra aynı girdilerden seçilen sütunları karşılaştırıyoruz.
+Ortak kukla model `DummyClassifier(strategy="most_frequent")` her olaya en sık sınıfı atıyor.
 
 ## Veri
 
@@ -21,7 +24,7 @@ Yalnızca üç etiketli süreç dosyası kullanılır (toplam 1.141.078 kayıt):
 `labelled_training_data.csv`, `labelled_validation_data.csv`, `labelled_testing_data.csv`.
 Ham veri GitHub'a yüklenmez; aşağıdaki adımlarla indirilir.
 
-Bütün sütunların anlamı, türü, ölçüm düzeyi ve projedeki rolü: [`data_dictionary.md`](data_dictionary.md).
+Bütün sütunların anlamı, türü, ölçüm düzeyi, eksik değer yüzdesi ve projedeki rolü için bkz. [`data_dictionary.md`](data_dictionary.md).
 
 ## Kurulum
 
@@ -68,11 +71,17 @@ klasörüne koyabilir, ardından `python scripts/download_data.py --check` ile d
 ├── scripts/build_notebooks.py # ortak hazırlık notebook'unun içeriğini üretir
 ├── scripts/data_dictionary_values.py # veri sözlüğündeki aralık ve örnekleri üretir (yalnızca eğitim grupları)
 ├── src/data.py                # yükleme, birleştirme, tekilleştirme, veri denetimi
-├── src/features.py            # öznitelik listeleri ve 6 türetilmiş öznitelik
+├── src/features.py            # girdi kontrolleri, 6 türetilmiş öznitelik, ortak ön işleme
 ├── src/evaluate.py            # grup bazlı ayrım, CV katmanları, metrikler, eşik seçimi
-├── tests/                     # sızıntı korumaları ve ön işleyiciler için testler
+├── src/selection.py           # katman içinde karşılıklı bilgiyle sütun seçimi
+├── src/model_cv.py            # ayar araması, iç doğrulamayla eşik seçimi ve ölçüm
+├── src/knn.py, src/adaboost.py # komşu araması, alt örnekleme ve başlangıç ağırlıkları
+├── src/compare_cv.py          # kayıt kontrolü ve ortak model seçim kuralı
+├── src/team_selection.py      # sekiz modelden bireysel ve ortak seçimlerin hesaplanması
+├── src/cv_analysis.py         # permütasyon önemi ve hata incelemesi
+├── tests/                     # veri ayrımı, ön işleme, model ve karşılaştırma kontrolleri
 ├── notebooks/                 # dört notebook (adlandırma ve sıra aşağıda)
-├── results/                   # CV katmanları, ÇD skorları, seçilen hiperparametreler
+├── results/                   # ortak katmanlar, CV kayıtları ve final turundan sonra üye sonuçları
 ├── reports/                   # Proje Önerisi ve final raporu (PDF), şekiller, denetim kaydı, final test protokolü
 └── data/raw, data/processed   # git'e girmez
 ```
@@ -82,29 +91,68 @@ Notebook'lar yazan üyenin adıyla adlandırılır:
 
 ## Sonuçların yeniden üretilmesi
 
-Tüm rastgelelik `random_state = 42` ile sabittir. Sırayla çalıştırın:
+Aşağıdaki tablo dört notebook'un çalışma planıdır. Rastgelelik kullanan adımların tohumu 42.
+Önce ortak hazırlığı çalıştırın. İki üye daha sonra aynı veriler üzerinde birbirinden bağımsız çalışabilir.
 
-| # | Notebook | Yazan | Ne yapar | Süre* |
-|---|---|---|---|---|
-| 1 | `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb` | Ramazan (Ece'nin katkısıyla) | Ortak hazırlık: veri sözlüğü, doğrulama ve kalite kontrolü, türetilmiş öznitelikler, tekilleştirme, ortak katmanların okunması, EDA (hedefle ilişkiler yalnızca eğitim gruplarında), temel model | ~1 dk |
-| 2 | `RamazanSanuk_21040301028_CyberCloud_FET445_2.ipynb` | Ramazan | Ramazan'ın ön işlemesi, karar ağacı ve HGB | _hazırlanıyor_ |
-| 3 | `EcenurUnlu_25040301008_CyberCloud_FET445_1.ipynb` | Ece | Ece'nin ön işlemesi, lojistik regresyon ve random forest | _hazırlanıyor_ |
-| 4 | `EcenurUnlu_25040301008_CyberCloud_FET445_2.ipynb` | Ece | Dört modelin karşılaştırılması ve final test ([protokol](reports/final_test_protokolu.md)) | _hazırlanıyor_ |
+| Sıra | Notebook | Sorumlu | İşlev |
+|---|---|---|---|
+| 1 | `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb` | Ramazan, Ece'nin katkısıyla | Veri sözlüğü, kalite, tekilleştirme, katman kontrolü, eğitimde EDA, ortak kodlama kontrolü ve kukla model |
+| 2a | `RamazanSanuk_21040301028_CyberCloud_FET445_2.ipynb` | Ramazan | MI, DT, k-NN, HGB ve AdaBoost |
+| 2b | `EcenurUnlu_25040301008_CyberCloud_FET445_1.ipynb` | Ecenur | L1, lojistik regresyon, GaussianNB, Random Forest ve Extra Trees |
+| 3 | `EcenurUnlu_25040301008_CyberCloud_FET445_2.ipynb` | Ecenur | Yalnızca kayıtlı JSON sonuçlarını okuyarak ekip tablosunu oluşturma |
 
-\*Sıradan bir dizüstü bilgisayarda. Model notebook'ları eklendikçe tablo güncellenecek. 2 ve 3 birbirinden
-bağımsızdır; ikisi de yalnızca 1'in ürettiği dosyalara dayanır. 4, ancak 2 ve 3 bittikten sonra çalıştırılır.
+**Normal çalıştırmada final test kapalı kalır** (`FINAL_TEST = False`). Hazırlık notebook'u,
+model notebook'ları ve ekip tablosu farklı aşamalarda depoya eklenir. Eksik bir sonuç dosyası varsa ilgili tablo henüz tamamlanamaz. Karşılaştırma notebook'u eksik test sonuçlarını üretmez.
 
-Ortak hazırlık notebook'unu komut satırından baştan çalıştırmak için:
+### Ramazan'ın sonuçlarını yeniden üretme
+
+Depo kökünde, kurulumda seçtiğiniz Python ortamını etkinleştirin. Jupyter çekirdeğinin de
+bu ortamı kullandığını ilk hücrelerdeki sürüm tablosundan kontrol edin. Ham dosyalar ve
+`results/group_splits.parquet` hazır olmalı. Aşağıdaki komutlar notebook çıktılarını ve
+ilgili yerel sonuç dosyalarını yeniler. Komutları sırayla çalıştırın.
 
 ```powershell
-jupyter nbconvert --to notebook --execute --inplace notebooks/RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb
+python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 notebooks/RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb
 python scripts/data_dictionary_values.py
+python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 notebooks/RamazanSanuk_21040301028_CyberCloud_FET445_2.ipynb
+python -m unittest discover tests -v
 ```
+
+İkinci notebook'ta arama ve öznitelik önemi hesapları birkaç dakika sürebilir.
+Zaman sınırı hücre başınadır. İlk kurulumda CV kayıtlarına bağlı testler atlanabilir.
+Model notebook'u bittikten sonra testleri tekrar çalıştırın.
+
+- **§5–6** her algoritmanın tüm sütunlarla ve MI ile sonuçlarını `results/cv/` altında tutar.
+- **§7** dört adayın ayarlarını ve ölçütlerini doğrular. Bireysel tercih `results/ramazan_cv_selection.json` dosyasına yazılır.
+- **§8** permütasyon önemini ve hata analizini `results/ramazan_cv_analysis.json` dosyasına yazar.
+  Ek k-NN dengeleme denemesi Tablo 35'te kalır ve model seçimine katılmaz.
+- **§9** kukla model ve dört adayın ölçütlerini, sütun sayılarını ve sürelerini Tablo 36'da gösterir.
+  Test sütununda “Bekliyor” yazan satırlar henüz değerlendirilmedi.
+
+### Bireysel sonuçlar ve ekip tercihi
+
+Ramazan'ın dört modeli arasında HGB, Ecenur'un dört modeli arasında Extra Trees (ET) seçildi.
+Sekiz modelin karşılaştırmasında **ekip tercihi ET** oldu. HGB en yüksek ortalama AP ve F1'i aldı.
+Bir standart sapma sınırları uygulandığında RF ve ET de aday kaldı. Sadelik sırasına göre bu iki
+model öne çıktı. Aynı bilgisayarda katman başına eğitim süresi ET'de 2,275 sn, RF'de 2,486 sn oldu.
+Sonuçlar yalnızca çapraz doğrulamaya aittir. Final testi kapalıdır.
+
+- [Ekip seçim kaydı](results/team_cv_selection.json) her adımın sonucunu ve sekiz modelin ölçütlerini içerir.
+- [RF ve ET süreleri](results/rf_et_timing.json) ortak tablo için `models.rf.mean_fit_seconds`
+  ve `models.et.mean_fit_seconds` alanlarından okunur. Beş ham süre `fit_seconds` dizisindedir.
+- [Bireysel kontrol](reports/ramazan_modelleme_kontrolu.md) ve [protokol §2.3](reports/final_test_protokolu.md)
+  kararın gerekçesini ve ölçüm sınırlarını açıklar.
+
+Kayıtlı özetlerden kararı yeniden hesaplamak için `python -m src.team_selection --saved` çalıştırın.
+Bu komut Ecenur'un dalına ihtiyaç duymaz. Her iki üyenin CV dosyaları `results/cv/` içinde olduğunda
+`python -m src.team_selection` sekiz kaydı doğrulayıp kararları yeniden hesaplar. Ecenur'un dosyaları
+ayrıysa `--ece-cv` ile o klasörü gösterin. Yalnızca `--save` eklenirse ekip seçim dosyası güncellenir.
+Bu komutlar model eğitmez ve test verisini okumaz.
 
 ### Veri hazırlığının özeti
 
 - Ham veri: 1.141.078 kayıt, %15,21 şüpheli; eksik değer ve birebir tekrar yok.
-- Satırların %96'sı, 14 öznitelik açısından tekrar. **Ana veri** her (14 öznitelik, `sus`)
+- Satırların %96,13'ü, 14 öznitelik açısından tekrar. **Ana veri** her (14 öznitelik, `sus`)
   birleşimini bir kez içerir: **44.217 satır** (eğitim kümesinde %10,00 şüpheli). Etiketi çelişen 16 grupta iki etiket de korunur.
   Tekilleştirilmemiş veri duyarlılık analizi için saklanır.
 - Ayrım ve çapraz doğrulama **öznitelik grubu bazında** yapılır (`StratifiedGroupKFold`); aynı grup asla eğitim ve
@@ -117,11 +165,34 @@ python scripts/data_dictionary_values.py
   Sızıntı korumalarının testleri: `python -m unittest discover tests`.
 - Katman dosyası notebook'larda yeniden üretilmez: `load_verified_splits()` / `attach_splits()` dosyayı okur ve
   parmak izini doğrular; dosya eksik ya da farklıysa açık hata verir.
-- Modele özel ön işleme (kodlama, ölçekleme, dönüşümler) ortak notebook'ta değil, model notebook'larında ve
-  `Pipeline` içinde yapılır; her CV katmanında yalnızca eğitim kısmından öğrenilir. Ortak kural: nadir kategori
-  eşiği en az 20 kayıt. `src/features.py` içindeki hazır kodlayıcılar kullanılabilir.
-- Temel model (`DummyClassifier(strategy="prior")`) CV PR-AUC ≈ 0,10.
-- Tüm sayılar: `results/data_audit.json`, `results/cv/`.
+- Eğitimde dağılımlar, tekrarlar, Tukey sınırları ve Spearman korelasyonları incelendi.
+  Sınırların dışında kalan 5.091 olayın 1.096'sı şüpheli. Bu satırları otomatik silmek eğitimdeki
+  şüpheli olayların yaklaşık %31'ini kaybettirecekti. Kayıtlar korundu.
+- Veri kalitesi ve sınıf sayıları `results/data_audit.json` dosyasında, kukla model sonuçları
+  `results/cv/baseline_dummy.json` dosyasındadır.
+
+### Modelleri nasıl karşılaştıracağız?
+
+1. Aynı beş katmanda her eğitim parçası için ortak ön işlemeyi yeniden öğrenin
+   (`make_shared_preprocessor()`). Beş alanda one-hot kodlama ve 20 kayıt eşiği kullanılır.
+   `returnValue` için işaretli log ve `stackDepth` için `log1p` uygulanır. Bu ikisiyle `argsNum`
+   standartlaştırılır. Dört ikili gösterge korunur. Seçim yapılacaksa ilgili `Pipeline` içinde
+   öğrenilir. Sınıf dengesizliği işlemleri yalnızca eğitim parçasında yapılır.
+2. Birincil ölçüt **PR-AUC** (Average Precision). Diğer üç ölçüt **F1, recall ve precision**.
+   Beş katmanın ortalamasını ve örnek standart sapmasını (`ddof=1`) raporlayın. Karar eşiği,
+   değerlendirilen katman dışındaki eğitim skorlarıyla seçilir. Kukla modelde eşik 0,5'tir.
+   Bu modelin AP'si 0,09996 ± 0,00005. F1, recall ve precision sıfır.
+3. AP ve F1 için sırasıyla birer SS sınırı uygulayın. Birden fazla aday kalırsa
+   [protokoldeki](reports/final_test_protokolu.md) sadelik sırasını kullanın.
+   RF ile ET son iki adaysa aynı makinedeki ortalama eğitim sürelerini karşılaştırın.
+4. Her iki üye de tercihlerini, ayarlarını ve eşiklerini sabitleyince **tek final turunda**
+   kendi dört modelini ve kukla modeli birer kez değerlendirir. Çıktılar
+   `results/test/ramazan.json` ve `results/test/ecenur.json` dosyalarına gider.
+   Ekip tablosu bu dosyalarla `results/cv/` kayıtlarını okur. Test sonucu seçimi değiştirmez.
+
+Ön denemede farklı bir ayrım kullanıldı. Bugünkü final test satırlarının %79,8'i o denemede
+eğitim tarafındaydı. Tasarım kararları üzerindeki olası etki [denetim kaydında](reports/test_bagimsizligi_denetimi.md)
+açıklanıyor. Ön deneme puanları ortak tabloya girmez.
 
 ## Ekip çalışma düzeni (GitHub)
 
@@ -130,9 +201,8 @@ python scripts/data_dictionary_values.py
 - PR açıldığında GitHub Actions testleri otomatik çalıştırır (`.github/workflows/tests.yml`). Testler geçmeden PR
   birleştirilmez. PR şablonundaki kontrol listesi doldurulur.
 - Ortak katman dosyası (`results/group_splits.parquet`) hiçbir zaman yeniden üretilmez ya da değiştirilmez.
-- Final test kümesi en sonda, bir kez kullanılır; model notebook'larında hiç kullanılmaz. Model seçimi önceden CV ile
-  yapılır. Ekip dört modelin de bu tek değerlendirmede raporlanmasını istiyor; bu, öneriden bir değişiklik ve hocanın
-  teyidini bekliyor. Ayrıntılar: [`reports/final_test_protokolu.md`](reports/final_test_protokolu.md).
+- Birleştirme öncesinde [final test protokolünün](reports/final_test_protokolu.md) kontrol listesini
+  gözden geçirin. Olağan geliştirme sırasında yalnızca eğitim katmanlarıyla çalışın.
 
 İlk kez başlarken:
 

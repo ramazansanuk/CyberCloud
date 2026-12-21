@@ -1,14 +1,41 @@
 # Final test kümesinin bağımsızlığı — denetim kaydı
 
-**Tarih:** 03.12.2026 · **Ek:** 12.12.2026 (önceki ayrım çakışması, katman dosyası koruması; notebook birleştirmesi ve
-final test protokolü değişikliği) · **Kapsam:** `src/`, `scripts/`, `tests/`, notebook 1–3 (12.12.2026'dan beri tek ortak
-hazırlık notebook'u); ek: Ece'nin ön deneme dosyaları · **Denetleyen:** Claude Code, ardından Codex
-tarafından kodla karşılaştırıldı. Bu denetimde final test kümesinde yeni tahmin, skor ya da analiz üretilmedi.
+İlk denetim 3 Aralık 2026'da yapıldı. 12 Aralık'ta Ece'nin ön denemesiyle ortak ayrımın
+çakışması, katman dosyasının korunması, notebook'ların birleştirilmesi ve final test protokolü
+incelendi. İnceleme `src/`, `scripts/`, `tests/`, ilk üç notebook ve Ece'nin ön deneme dosyalarını
+kapsadı. İlk üç notebook 12 Aralık'ta tek bir ortak hazırlık notebook'unda birleştirildi.
+
+**Denetim yöntemi.** İkinci incelemede ilk bulgular kodla karşılaştırıldı, tekilleştirme sayıları
+doğrulandı ve test etiketlerine ait özetler gözden geçirildi. 12 Aralık'ta Ece'nin ön denemesiyle
+ortak ayrım arasındaki çakışma, hedef etiketleri kullanılmadan kontrol edildi.
+3 Aralık'taki değişikliklerden önce ve sonra kaydedilen katman dosyası parmak izleri aynıydı.
+Bu tarihsel karşılaştırma bağımsız olarak tekrarlanamadı.
+Bu denetimde final test kümesi üzerinde yeni tahmin, puanlama veya analiz yapılmadı.
 
 "Test kümesi", birleşik veriden `feature_group` bazında ayrılan %20'lik **final test kümesidir**
 (`results/group_splits.parquet`, `set == "test"`). Orijinal `labelled_testing_data.csv` dosyasıyla aynı şey değildir.
 
-## Sonuç
+## Güncel durum ve geçmiş kayıtların kapsamı
+
+Aşağıdaki tarihli bölümler o gün incelenen sürümleri anlatır. Güncel uygulama planı
+[final test protokolünde](final_test_protokolu.md). 12 Aralık'taki dört model ve ortak
+notebook'ta test planı değişti. Her üye kendi dört modelini ve kukla modeli tek final turunda
+kendi model notebook'unda değerlendirecek. Ortak tablo yalnızca kayıtlı JSON dosyalarını okur.
+
+- Ortak hazırlıkta Tukey ve Spearman incelemeleri eğitim gruplarıyla yapıldı. §3.8.1'de
+  ortak one-hot dönüşümü yalnızca her katmanın eğitim parçasından öğrenildi. §4'te
+  `most_frequent` kullanıldı. Önceki `prior` ile AP ve 0,5 eşiğindeki ölçütler aynı kaldı.
+- Ece'nin incelenen PR sürümünde final bölümü `FINAL_TEST = False` ile kapalıydı.
+  Veri bütünlüğü için oluşturulan parmak izi tüm satırlardaki hedefi de kapsıyordu.
+  Bu, test etiketlerinin okunabildiği bir adımdır. Kendi başına performans ölçümü göstermez.
+- Bir SS içinde F1'e başvurma önerisi Ece'nin CV sonuçları görüldükten sonra geldi.
+  İlk protokol dört model için bir sadelik sırası öneriyordu. Sekiz modelin sırası ve RF ile ET
+  arasındaki süre kuralı, ÇD sonuçları ve süreler görüldükten sonra, final testi açılmadan kesinleşti.
+  [Ekip kararı](final_test_protokolu.md) bu zamanlamayla birlikte raporlanır.
+- Bu belge güncellenirken test kümesinde yeni tahmin, skor veya kırılım üretilmedi.
+  Geçmiş çalıştırmaların tamamı dosyalardan doğrulanamaz.
+
+## İlk denetimin sonucu
 
 **Mevcut kodda final test kümesiyle eğitim ya da performans değerlendirmesi görülmedi. Test bilgisinin kararlar
 üzerindeki tüm etkileri ise kesin olarak doğrulanamıyor.**
@@ -19,7 +46,7 @@ katmanlarda yeniden çalıştırmak bu etkiyi geri almaz (bkz. "Önceki ayrım �
 
 | Kontrol | Durum | Kanıt |
 |---|---|---|
-| Test satırlarıyla `fit`, tahmin ya da skor | Görülmedi | Bütün `.fit(` çağrıları ortak hazırlık notebook'unun §4 bölümünde (eski notebook 3) `X.iloc[tr_idx]` ile yapılıyor; `X` yalnızca eğitim kümesi. Ön deneme notebook'larında da görülmedi. |
+| Ortak ayrımın test parçasıyla eğitim veya değerlendirme | İlk denetimde görülmedi | Ortak kukla model yalnızca eğitim katmanlarında çalıştı. Farklı bir ayrımla yapılan ön denemedeki satır çakışması aşağıda ayrıca açıklanıyor. |
 | Ön işlemenin tüm veriden öğrenilmesi | Görülmedi | Ön işleyiciler eğitilmemiş olarak döner, her katmanda `fit(X.iloc[tr_idx])` ile eğitilir; `tests/test_preprocessing.py` |
 | Test bilgisine bakılarak model, ayar ya da eşik seçimi | Ortak kodda görülmedi; **ön denemede dolaylı etki var** | Ortak kodda henüz model ya da ayar seçimi yok; temel model yalnızca CV'de çalıştı. Ön denemede ayar, eşik ve öznitelik kararları, bugünkü final testin %79,8'ini içeren bir eğitim kümesinde düşünüldü (aşağıda). |
 | Test etiketli betimsel analiz | **Var, aşağıda açıklandı** | Eski notebook 1 §1.1–§1.6 (birleşik notebook'ta §1.1, §1.3, §2.2, §2.4); eski notebook 2'nin ilk sürümü; ön denemenin veri hazırlama notebook'u |
@@ -30,7 +57,7 @@ katmanlarda yeniden çalıştırmak bu etkiyi geri almaz (bkz. "Önceki ayrım �
 Ayrım oluşturulmadan önce, final test kümesine düşecek satırlar da dahil olmak üzere **tüm veride** hedef etiketli
 özetler incelendi:
 - Sohbet sırasındaki ilk ön bakış (02.12.2026): tekilleştirme seçeneklerinin satır sayıları ve `sus` oranları.
-- Codex'in denetimi: 44.217 satır, 4.420 sus, 16 çelişkili grup.
+- Tekilleştirme kontrolünde 44.217 satırın 4.420'si şüpheliydi. 16 grupta iki etiket de görüldü.
 - Notebook 1 §1.1–§1.5:
   - dosya bazında `sus` ve `evil` sayıları,
   - tekilleştirme tablosu (`sus` oranları),
@@ -89,8 +116,8 @@ kodunun mantığı da aynıydı: `StratifiedGroupKFold(5, shuffle=True, random_s
   - ayar araması ve 1-SS kuralı
   - katsayılar, OOF eşikleri, kalibrasyon ve permütasyon önemi
   - "tavan" hesabı
-- İki notebook'ta da test kümesiyle (ne ön denemenin ne ortak ayrımın) eğitim, tahmin ya da skor görülmedi. Test kümesi
-  yalnızca tanımlanmış ve satır sayısı yazdırılmış.
+- Ön denemenin kendi test parçasıyla skorlama görülmedi. Ancak o denemenin eğitiminde
+  ortak ayrımın 7.057 test satırı da yer aldı.
 
 **Etkilenmiş olabilecek kararlar.** Bu kararlar, bugünkü final test satırlarının yaklaşık %80'inin etiketleri görülerek
 düşünüldü:
@@ -101,7 +128,8 @@ düşünüldü:
 - eşik değerleri
 - kodlama karşılaştırmasının ertelenme gerekçesi
 
-**İnceleme sırasında ne yapıldı, ne yapılmadı** (12.12.2026, Claude Code):
+**12 Aralık 2026 tarihli çakışma kontrolünün kapsamı**
+
 - Satır eşleştirmesi ve çakışma sayımı etiketsiz yapıldı. Dosya bütünlüğü için yalnızca zaten kayıtlı toplamlar (44.217
   satır, 4.420 `sus`, 16 çelişkili grup) yeniden doğrulandı.
 - Hedef etiketli yeni hesaplar yalnızca ortak eğitim gruplarında yapıldı.
@@ -113,10 +141,8 @@ düşünüldü:
 - Ön deneme sayıları "ön deneme" olarak kalır ve final tablolara girmez. LR ve RF, ortak katmanlarda ve ortak paket
   sürümleriyle yeniden çalıştırılacak.
 - **Ortak katmanlarda yeniden çalıştırmak, ön denemede görülen bilginin kararlar üzerindeki etkisini geri almaz.**
-- Final test yine yalnızca bir kez kullanılacak (dört model mi, yalnızca seçilen model mi: aşağıdaki protokol
-  değişikliğine ve hocanın teyidine bağlı). Ancak sonucu "kararlardan tamamen bağımsız bir
-  kontrol" olarak sunulmaz. Raporda, tasarım kararlarının bir kısmının final test satırlarının çoğunu içeren bir ön
-  denemede düşünüldüğü açıkça yazılır.
+- Final testin tek turda yapılması bu etkiyi ortadan kaldırmaz. Raporda ön denemenin
+  tasarım kararlarına olası etkisi yazılır.
 
 **Ön deneme dosyaları.** Hiçbiri silinmedi; şu an depoda değiller. Teslime girip girmeyecekleri ekipçe
 kararlaştırılacak. Parmak izleri:
@@ -128,7 +154,7 @@ kararlaştırılacak. Parmak izleri:
 | `beth_hazir.csv` | `9649d8165f6cdbdd00aabd917bdc610c3354e5cc83570ba4a85e959a6d8afe67` |
 
 **Ad çakışması uyarısı (12.12.2026).** Yeni notebook düzeninde `EcenurUnlu_25040301008_CyberCloud_FET445_2.ipynb` adı
-**karşılaştırma ve final test** notebook'una verildi. Yukarıdaki parmak izi (`85f96936…`) yalnızca ön deneme sürümüne
+**karşılaştırma** notebook'una verildi. Güncel planda bu dosya test çalıştırmaz. Yukarıdaki parmak izi (`85f96936…`) yalnızca ön deneme sürümüne
 aittir; aynı addaki yeni dosya o ön deneme değildir ve ön deneme sayıları ona taşınmaz.
 
 ## Ortak hazırlık notebook'unun birleştirilmesi (12.12.2026)
@@ -154,9 +180,8 @@ birleştirildi: `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb`. Eski `_2` 
   1. dosya bazında `sus`/`evil` sayılarının makaleyle karşılaştırılması (§1.1)
   2. `evil` ⇒ `sus` sızıntı kontrolü (§1.3)
   3. tekilleştirme ve çelişkili gruplar (§2.2)
-- §2.4'te final test kümesinin yalnızca satır sayısı yazdırılıyor. Önceki sürümlerdeki test şüpheli sayısı ve oranı,
-  tam verinin test tarafındaki oran ve tüm veri üzerinden şüpheli özetleri Codex incelemesinden sonra çıkarıldı
-  (aşağıda).
+- §2.4'te final test kümesinin yalnızca satır sayısı gösteriliyor. Tekil ve tekrarlı test verisindeki
+  şüpheli oranları ile tüm veriye ait şüpheli kayıt özetleri kaldırıldı. Ayrıntılar aşağıda yer alıyor.
 - **EDA'nın tamamı (§3) yalnızca eğitim gruplarında.** Tam veri ve test grupları §3'ün başında bellekten siliniyor.
   Ece'nin notebook'undan uyarlanan hedef etiketli tablolar ve şekil bu kuralla yeniden hesaplandı (Tablo 1b, 4a–4c,
   5, 7; Şekil 3). Veri sözlüğü tablosu (§1.2) ve değer aralığı kontrolü (§1.3) etiket kullanmıyor.
@@ -169,7 +194,7 @@ birleştirildi: `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb`. Eski `_2` 
   model adı değişti (`most_frequent` → `prior`); skorlar aynı.
 - Final test kümesinde tahmin ya da skor üretilmedi.
 
-## Protokol değişikliği: final testte dört model (12.12.2026)
+## Geçmiş plan — final testte dört model (12.12.2026, artık geçerli değil)
 
 - **Ne değişti?** Öneri, final testin yalnızca seçilen model için kullanılmasını öngörüyordu. Ekip (Ece onayladı) dört
   modelin ve temel modelin aynı tek değerlendirmede raporlanmasını istiyor.
@@ -181,7 +206,7 @@ birleştirildi: `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb`. Eski `_2` 
   değerlendirilir. Ayrıntılar: `reports/final_test_protokolu.md`.
 - Bu değişiklik yukarıdaki sınırlılıkları (tam veri incelemesi, ön denemedeki ayrım çakışması) **ortadan kaldırmaz**.
 
-## Codex incelemesi sonrası düzeltmeler (12.12.2026)
+## Test etiketleri ve veri ayrımıyla ilgili düzeltmeler (12.12.2026)
 
 **Notebook'tan çıkarılan gereksiz test etiketi özetleri:**
 - §2.4: final test kümesinin şüpheli sayısı ve oranı (artık yalnızca satır sayısı);
@@ -225,17 +250,17 @@ birleştirildi: `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb`. Eski `_2` 
 | Çelişkili gruplarda iki etiketin de korunması | Tüm veride çelişkiler tespit edildikten sonra | Tekilleştirme `(öznitelikler, sus)` ile yapıldığı için **etiketi kullanır**. Politika şudur: çelişkili gruplarda bir etiket keyfi olarak seçilmez, iki etiket de korunur. |
 | Grup bazlı ayrım ve CV | Tüm verideki çelişki ve tekrar analizinden sonra | Sızıntıyı önlemek için alındı; yine de tam veri incelemesinden sonra alındığı belirtilir. |
 | Nadir kategori eşiği = 20 | Eğitim kümesi kardinalitesi, etiket kullanılmadı | Tablo ortak hazırlık notebook'unun §3.8 bölümünde (eski notebook 3 §3.1) kalıcı ve yeniden üretilebilir. Ekip ortak eşik olarak korudu (12.12.2026). |
-| LR'ye `processId`/`parentProcessId` verilmemesi | Proje Önerisi (CLAUDE.md §5.2 öneri metni) | — |
-| HGB kategorik listesi | Eğitim kümesi kardinalitesi ve öneri | Kardinalite: ortak hazırlık notebook'u §3.8. Katman bazlı kodlayıcı tablosu (eski notebook 3 §3.2) ortak notebook'tan çıkarıldı; HGB notebook'unda gösterilecek. |
+| LR'ye `processId`/`parentProcessId` verilmemesi | Proje önerisi ve önceki proje notlarının §5.2 bölümü | — |
+| HGB kategorik listesi (eski plan) | Eğitim kümesi kardinalitesi ve öneri | Ana HGB artık ortak one-hot dönüşümünü kullanacak. Ortak notebook §3.8.1 katman bazlı kontrolü içerir. |
 | Ana modellerde süreç numaralarının olmaması (**kesinleşti 12.12.2026**; Ece önerdi, Ramazan onayladı) | Ece'nin ön denemesi (bugünkü final testin %79,8'ini içeren eğitim kümesi) | Ön denemeden etkilenmiş olabilir; ortak katmanlarda yeniden değerlendirmek bu etkiyi geri almaz. Asıl gerekçe anlam: numaralar işletim sisteminin süreç açılırken verdiği etiketlerdir. Karar ortak katmanlarda skor görülmeden sabitlendi ve yeni skorlara bakılarak geri alınmayacak. Kodda: `MODEL_FEATURES`, `tests/test_guards.py`. |
 | LR ön işlemesi, ayar aralıkları, 1-SS kuralı, eşikler (ön deneme) | Aynı ön deneme | Ortak katmanlarda yeniden üretilecek; sınırlılık olarak raporlanır. |
 
 ## Katman dosyasının parmak izi
 
 `results/group_splits.parquet` SHA-256 değeri: `ac279649ceda185d04496245cee9112033a85d0c9223f8d6fbd0d1098921ac0f`.
-Bu değer 03.12.2026'daki düzeltmelerin öncesinde ve sonrasında aynıydı (Claude'un ölçümü). Codex bu karşılaştırmayı
-bağımsız olarak yapamadı. Bundan sonraki kontroller bu değerle yapılabilir. Dosya git'e girdikten sonra commit
-geçmişi de değişmediğinin kanıtı olur.
+3 Aralık 2026'daki ölçümde, düzeltmelerden önce ve sonra aynı değer kaydedildi.
+Bu tarihsel karşılaştırma bağımsız olarak tekrarlanamadı. Sonraki kontrollerde dosyanın
+parmak izi bu değerle karşılaştırılabilir. Git geçmişi yalnızca kaydedilmiş sürümleri gösterir.
 
 `--md-only` modu, notebook 1'in çıktılarını korur. Ancak notebook'un geçmişte yeniden çalıştırılmadığını tek başına
 kanıtlamaz.
@@ -270,5 +295,5 @@ değiştirebilir.
 - **§10.2 (sınırlılıklar):** Test bilgisinin kararlar üzerindeki etkisinin kesin olarak dışlanamadığı yazılır.
 - **§6.1, §8.1, §10.2 (ek, 12.12.2026):** Ön denemedeki ayrım çakışması (final testin %79,8'i) ve bu ön denemede düşünülen kararlar yazılır.
 - **§9 (sonuçlar):** Final test sonucu verilirken bu sınırlılık hatırlatılır. Sonuç "tamamen bağımsız doğrulama" olarak sunulmaz.
-- Mevcut test ayrımı ve CV katmanları değiştirilmez; final test kümesi en sonda bir kez kullanılır. Dört modelin
-  raporlanması hocanın teyidine bağlıdır; seçim önceden CV ile yapılır (`reports/final_test_protokolu.md`).
+- Ayrım korunur. Üyelerin tercihleri tek final turundan önce kaydedilir. Ekip tablosu sonuçları
+  [güncel protokole](final_test_protokolu.md) göre okur.

@@ -1,0 +1,57 @@
+{
+  "scope": "Training CV only. One shared measurement run for RF and ET.",
+  "source_commit": "b0b72a3d9316021dcc7d7167a4d58c3ebefbcc0f",
+  "split_sha256": "ac279649ceda185d04496245cee9112033a85d0c9223f8d6fbd0d1098921ac0f",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "train_rows": 35374,
+  "environment": {
+    "machine": "Ramazan, Windows",
+    "python": "3.13.1",
+    "scikit-learn": "1.9.1",
+    "n_jobs": -1,
+    "LOKY_MAX_CPU_COUNT": 4,
+    "OPENBLAS_NUM_THREADS": 1,
+    "OMP_NUM_THREADS": 1
+  },
+  "method": "time.monotonic, one fit per outer fold including cloning, row selection, preprocessing and L1. Excludes predictions, search and threshold tuning. RF ran before ET.",
+  "verified_cv_sha256": {
+    "lr": "544983ddfbb7c23505308ee44cc6ad09cbf182be7b514c83a831bd65c0540e77",
+    "nb": "47e4cebab20c6efe494c8230ce1c8af0db0168cb9f7a780e380ecb36e5e29348",
+    "rf": "c9a1709123289ffa045218f197f55b6b7a26113dd6f8b9e00209574b4c97471f",
+    "et": "5500410ef8f3266362a00155a912e84e1bbb2f35841c713c1042e1a72d1b7fab"
+  },
+  "models": {
+    "rf": {
+      "model": "RandomForestClassifier",
+      "model_sha256": "e1c94df8b8aec30a86c94300bc06cf6daae349d163f0efd9b8c8eb4b2e4a10fa",
+      "fit_seconds": [
+        1.8863030998036265,
+        2.8599517000839114,
+        2.5952782994136214,
+        2.2282688999548554,
+        2.8588357996195555
+      ],
+      "mean_fit_seconds": 2.485727559775114,
+      "std_fit_seconds": 0.42333481876452494
+    },
+    "et": {
+      "model": "ExtraTreesClassifier",
+      "model_sha256": "6a6b9b7d802b6f16b916eafc6790c2bb57558c3fd8d02d057a8ce3242e60bd37",
+      "fit_seconds": [
+        1.9005118999630213,
+        2.4223914006724954,
+        2.478872999548912,
+        1.9566267002373934,
+        2.6183467004448175
+      ],
+      "mean_fit_seconds": 2.275349940173328,
+      "std_fit_seconds": 0.3251067764689112
+    }
+  }
+}
