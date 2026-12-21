@@ -85,6 +85,7 @@
     }
   },
   "selection_rule": "GridSearchCV (max_features, min_samples_leaf, max_depth), en yüksek ortalama PR-AUC; L1 seçimi: PR-AUC farkı tüm özniteliklere göre 1 SS içindeyse seçimli küme",
+  "split_sha256": "ac279649ceda185d04496245cee9112033a85d0c9223f8d6fbd0d1098921ac0f",
   "threshold": 0.6845364558556983,
   "threshold_rule": "select_threshold: F1'i en yüksek yapan eşik, bütün eğitim katmanlarının OOF olasılıklarından",
   "per_fold": [
@@ -156,7 +157,7 @@
   "per_fold_selected_threshold": [
     {
       "katman": 0,
-      "esik": 0.7202140677430247,
+      "threshold": 0.7202140677430247,
       "pr_auc": 0.9287189055118567,
       "f1": 0.9085545722713865,
       "recall": 0.8712871287128713,
@@ -165,7 +166,7 @@
     },
     {
       "katman": 1,
-      "esik": 0.8100947820443173,
+      "threshold": 0.8100947820443174,
       "pr_auc": 0.9364272433826627,
       "f1": 0.9053558327219369,
       "recall": 0.8727015558698727,
@@ -174,7 +175,7 @@
     },
     {
       "katman": 2,
-      "esik": 0.8398091788872093,
+      "threshold": 0.8398091788872093,
       "pr_auc": 0.9210425628112302,
       "f1": 0.9,
       "recall": 0.8389830508474576,
@@ -183,7 +184,7 @@
     },
     {
       "katman": 3,
-      "esik": 0.8240797484537672,
+      "threshold": 0.8240797484537672,
       "pr_auc": 0.9329541297323706,
       "f1": 0.9056047197640118,
       "recall": 0.8684582743988685,
@@ -192,7 +193,7 @@
     },
     {
       "katman": 4,
-      "esik": 0.7370338775743417,
+      "threshold": 0.737033877574342,
       "pr_auc": 0.9360970173895455,
       "f1": 0.9155555555555556,
       "recall": 0.8741159830268741,
@@ -213,5 +214,143 @@
     "recall": 0.014754023012379838,
     "precision": 0.012164442435714212,
     "accuracy": 0.000986065324001492
+  },
+  "fold_diagnostics": [
+    {
+      "katman": 0,
+      "val_satir": 7075,
+      "val_pozitif_orani": 0.09992932862190813,
+      "threshold": 0.7202140677430247,
+      "fit_seconds": 1.2849768999876687,
+      "train_ap": 0.935280794974796,
+      "counts": {
+        "tn": 6335,
+        "fp": 33,
+        "fn": 91,
+        "tp": 616
+      }
+    },
+    {
+      "katman": 1,
+      "val_satir": 7075,
+      "val_pozitif_orani": 0.09992932862190813,
+      "threshold": 0.8100947820443174,
+      "fit_seconds": 1.4483709999913117,
+      "train_ap": 0.9433024575288743,
+      "counts": {
+        "tn": 6329,
+        "fp": 39,
+        "fn": 90,
+        "tp": 617
+      }
+    },
+    {
+      "katman": 2,
+      "val_satir": 7076,
+      "val_pozitif_orani": 0.10005652911249294,
+      "threshold": 0.8398091788872093,
+      "fit_seconds": 1.7122257000009995,
+      "train_ap": 0.945785962171284,
+      "counts": {
+        "tn": 6350,
+        "fp": 18,
+        "fn": 114,
+        "tp": 594
+      }
+    },
+    {
+      "katman": 3,
+      "val_satir": 7074,
+      "val_pozitif_orani": 0.09994345490528697,
+      "threshold": 0.8240797484537672,
+      "fit_seconds": 1.5812136000022292,
+      "train_ap": 0.9432181278039012,
+      "counts": {
+        "tn": 6332,
+        "fp": 35,
+        "fn": 93,
+        "tp": 614
+      }
+    },
+    {
+      "katman": 4,
+      "val_satir": 7074,
+      "val_pozitif_orani": 0.09994345490528697,
+      "threshold": 0.737033877574342,
+      "fit_seconds": 1.633136000004015,
+      "train_ap": 0.9439268000640594,
+      "counts": {
+        "tn": 6342,
+        "fp": 25,
+        "fn": 89,
+        "tp": 618
+      }
+    }
+  ],
+  "mean_fit_seconds": 1.5319846399972448,
+  "mean_train_ap": 0.9423028285085829,
+  "counts_05": {
+    "tn": 31566,
+    "fp": 272,
+    "fn": 405,
+    "tp": 3131
+  },
+  "counts_selected": {
+    "tn": 31688,
+    "fp": 150,
+    "fn": 477,
+    "tp": 3059
+  },
+  "subgroups": {
+    "gorulmus": {
+      "rows": 32113,
+      "positives": 1767,
+      "positive_rate": 0.055024444928845014,
+      "mean": {
+        "pr_auc": 0.8427357603931768,
+        "f1": 0.8521726219561648,
+        "recall": 0.7575057440163754,
+        "precision": 0.9743478095958086,
+        "accuracy": 0.9855529335925693
+      },
+      "std": {
+        "pr_auc": 0.013509258335929123,
+        "f1": 0.01283110571839528,
+        "recall": 0.0186714668224886,
+        "precision": 0.01762371941187489,
+        "accuracy": 0.0012289773155821655
+      },
+      "counts": {
+        "tn": 30311,
+        "fp": 35,
+        "fn": 429,
+        "tp": 1338
+      }
+    },
+    "gorulmemis": {
+      "rows": 3261,
+      "positives": 1769,
+      "positive_rate": 0.5424716344679547,
+      "mean": {
+        "pr_auc": 0.9950290857647067,
+        "f1": 0.9547592217636349,
+        "recall": 0.972709032106739,
+        "precision": 0.9376004292427409,
+        "accuracy": 0.9500479573851817
+      },
+      "std": {
+        "pr_auc": 0.0011939953759527184,
+        "f1": 0.0059668147130991925,
+        "recall": 0.011334761757418686,
+        "precision": 0.01080724667431181,
+        "accuracy": 0.006512614162378577
+      },
+      "counts": {
+        "tn": 1377,
+        "fp": 115,
+        "fn": 48,
+        "tp": 1721
+      }
+    }
   }
 }
