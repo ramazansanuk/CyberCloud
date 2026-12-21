@@ -1,10 +1,10 @@
-"""Ortak hazırlık notebook'unu (RamazanSanuk_..._1: veri hazırlığı, veri sözlüğü, EDA, temel model) üretir.
+"""Ortak hazırlık notebook'unu (RamazanSanuk_..._1: veri hazırlığı, veri sözlüğü, EDA, kukla model) üretir.
 
     python scripts/build_notebooks.py            # notebook'u yeniden yazar (çıktısız; sonra çalıştırın)
     python scripts/build_notebooks.py --md-only  # yalnızca metin hücrelerini günceller, kod ve çıktıları korur
 
 12.12.2026: Eski üç ortak notebook (1 hazırlık, 2 EDA, 3 temel model + ortak ön işleme) tek notebook'ta birleştirildi.
-Modele özel ön işleme (kodlama, ölçekleme, dönüşümler) bu notebook'ta yok; model notebook'larında yapılır.
+Ortak one-hot dönüşümü §3.8.1'de kontrol edilir. Model notebook'ları kendi Pipeline'larında aynı yöntemi uygular.
 """
 
 from pathlib import Path
@@ -61,7 +61,7 @@ ECE = "*Katkı: Ecenur Ünlü.*"
 
 shared = [
     # ------------------------------------------------------------------------------------------ giriş
-    md("""# 1 · Ortak veri hazırlığı, veri sözlüğü, EDA ve temel model
+    md("""# 1 · Ortak veri hazırlığı, veri sözlüğü, EDA ve kukla model
 **CyberCloud · FET445 Veri Madenciliği**
 
 **Yazan:** Ramazan Sanuk (21040301028).
@@ -70,6 +70,7 @@ shared = [
 - veriden üretilen veri sözlüğü tablosu
 - değer aralığı kontrolü
 - EDA'daki iki tablo ve bir şekil fikri
+- Tukey sınırlarıyla aykırı değer incelemesi ve Spearman korelasyonu (§3.3.1 ve §3.9)
 
 Uyarlanan hücreler "*Katkı: Ecenur Ünlü*" notuyla işaretli. Hedef etiketli olanlar yalnızca eğitim gruplarında yeniden hesaplandı.
 
@@ -81,24 +82,24 @@ Uyarlanan hücreler "*Katkı: Ecenur Ünlü*" notuyla işaretli. Hedef etiketli 
 
 | Notebook | İçerik | Yazan |
 |---|---|---|
-| `RamazanSanuk_21040301028_CyberCloud_FET445_1` (bu notebook) | Ortak veri hazırlığı, veri sözlüğü, EDA, tekilleştirme, ortak katmanlar, temel model | Ramazan (Ece'nin katkısıyla) |
-| `RamazanSanuk_21040301028_CyberCloud_FET445_2` | Ramazan'ın ön işlemesi, karar ağacı ve HGB | Ramazan |
-| `EcenurUnlu_25040301008_CyberCloud_FET445_1` | Ece'nin ön işlemesi, lojistik regresyon ve random forest | Ece |
-| `EcenurUnlu_25040301008_CyberCloud_FET445_2` | Dört modelin karşılaştırılması ve final testi | Ece |
+| `RamazanSanuk_21040301028_CyberCloud_FET445_1` (bu notebook) | Ortak veri hazırlığı, veri sözlüğü, EDA, tekilleştirme, ortak katmanlar, kukla model | Ramazan (Ece'nin katkısıyla) |
+| `RamazanSanuk_21040301028_CyberCloud_FET445_2` | Karşılıklı bilgi (MI), karar ağacı, k-NN, HGB ve AdaBoost | Ramazan |
+| `EcenurUnlu_25040301008_CyberCloud_FET445_1` | L1, lojistik regresyon, GaussianNB, Random Forest ve Extra Trees | Ece |
+| `EcenurUnlu_25040301008_CyberCloud_FET445_2` | Kayıtlı JSON sonuçlarından ekip karşılaştırması | Ece |
 
 **Bu notebook'un yanıtladığı sorular.**
 1. Veride hangi sütunlar var, ne anlama geliyorlar ve projede hangi rolü oynuyorlar? (§1.2 veri sözlüğü)
 2. İndirdiğimiz dosyalar doğru mu, veride kalite sorunu var mı? (§1.1, §1.3)
 3. Öznitelikler nasıl türetiliyor, tekrarlarla ne yapıyoruz, veri nasıl ayrılıyor? (§2)
 4. Hangi öznitelikler şüpheli olaylarla ilişkili görünüyor? (§3, yalnızca eğitim grupları)
-5. Hiçbir şey öğrenmeyen bir model ne kadar skor alıyor? (§4 temel model)
+5. Her olaya en sık sınıfı atarsak kaç şüpheli kaydı yakalarız? (§4 kukla model)
 
 **Bu notebook ne yapmaz?**
-- Model eğitmez; yalnızca temel modeli çapraz doğrulamada çalıştırır.
+- Yalnızca ortak kukla modeli beş katlı çapraz doğrulamada çalıştırır.
 - Final test kümesinde tahmin ya da skor üretmez.
 - Ham CSV'leri değiştirmez.
 - Ortak katman dosyasını yalnızca okur ve doğrular; yeniden üretmez, üzerine yazmaz.
-- Modele özel ön işleme (kodlama, ölçekleme, dönüşüm) yapmaz. Bunlar model notebook'larında, her modelin kendi `Pipeline`'ında yapılır.
+- Önceden kodlanmış bir eğitim dosyası üretmez. §3.8.1'de ortak yöntemi katman bazında kontrol ederiz. Her modelin `Pipeline`'ı aynı dönüşümleri her eğitim turunda yeniden öğrenir.
 
 **Hedef etiketi (`sus`) nerede kullanılıyor?** Sızıntıyı önlemek için bunu baştan açıkça yazıyoruz:
 - **Tam veride, ayrımdan önce** yalnızca üç zorunlu kontrol var. Hiçbiri yeni bir keşif analizi değil:
@@ -145,10 +146,23 @@ from src.evaluate import (load_verified_splits, attach_splits, check_no_group_le
 versions"""),
     md("""**Ne bulduk?** Python 3.13.1. Altı paketin hepsi `requirements.txt` ile aynı sürümde (`aynı mı` sütununun tamamı `True`).
 
-**Projeye etkisi:** Bu notebook'taki bütün sayılar yukarıdaki sürümlerle üretildi. Raporun §11.1 bölümü (yeniden üretilebilirlik) bu tabloya dayanır."""),
+**Projeye etkisi:** Bu tablo çalıştırma ortamını raporun §11.1 bölümünde belgelemek için kullanılır. Sürüm farkı varsa sonuçları karşılaştırmadan önce ortamı kontrol edin."""),
 
     # ------------------------------------------------------------------------------------------ 1 veriyi tanıyalım
     md("""## 1. Veriyi tanıyalım
+
+**Veri nereden geliyor?** Highnam ve çalışma arkadaşları, bulut ortamında dışarıdan gelen etkinliği gözlemlemek için tuzak sunucular (honeypot) kurdu. Ubuntu üzerinde çalışan iki sensörden biri Linux çekirdeğindeki süreç olaylarını eBPF ile izledi. Diğeri DNS trafiğini kaydetti. Bu projede yalnızca etiketli süreç kayıtlarını kullanıyoruz [1, Böl. 2, Tablo 2–3]. Verinin Kaggle dağıtımı CC0 (Public Domain) lisansıyla sunuluyor [2].
+
+**Ne zaman toplandı?** Araştırmacılar 2021 tarihli makalede, 23 sunuculuk tam koleksiyon için ayrı zaman dilimlerine yayılmış yaklaşık beş saatlik gözlem bildiriyor [1]. Üç CSV dosyamız için kesin başlangıç ve bitiş tarihleri verilmemiş. `timestamp` sistemin açılışından itibaren geçen saniyeyi gösterdiğinden bu sütundan takvim tarihini çıkaramıyoruz.
+
+**Neyi tahmin ediyoruz?** Üç dosyada toplam 1.141.078 olay kaydı ve 16 sütun var. Her satırda olayı tanımlayan 14 alan ile elle verilmiş iki etiket bulunuyor. Örneğin `processName` programın adını, `eventName` o programın gerçekleştirdiği işlemi gösteriyor. Hedefimiz `sus`. Kayıtların 173.514'ü şüpheli (%15,21), 967.564'ü normal (%84,79) olarak etiketlenmiş. `evil` bilinen kötü amaçlı etkinliği işaretliyor. Bu veride `evil = 1` olan her kayıtta `sus = 1` olduğu için `evil` modelin girdileri dışında tutuluyor (§1.3).
+
+**Kaynaklar**
+
+[1] K. Highnam, K. Arulkumaran, Z. Hanif ve N. R. Jennings, “BETH Dataset: Real Cybersecurity Data for Unsupervised Anomaly Detection Research,” *Proc. CAMLIS 2021*, CEUR Workshop Proceedings, c. 3095, ss. 1–12, 2021. [Çevrimiçi]. Erişim: [Tam metin](https://ceur-ws.org/Vol-3095/paper1.pdf).
+
+[2] K. Highnam, “BETH Dataset,” Kaggle, veri seti, CC0: Public Domain. [Çevrimiçi]. Erişim: [Veri sayfası](https://www.kaggle.com/datasets/katehighnam/beth-dataset).
+
 ### 1.1 Ham dosyaların yüklenmesi ve makaleyle doğrulanması
 **Orijinal üç dosya ve bizim final test kümemiz farklı şeylerdir.** Veri setinin yazarları kayıtları üç dosyaya ayırmış: `training`, `validation` ve `testing`. Biz bu üç dosyayı birleştirip kendi ayrımımızı yapıyoruz (§2.4).
 - **"testing dosyası"**, yazarların `labelled_testing_data.csv` dosyasıdır. Kayıtların hangi dosyadan geldiği `source_file` sütununda tutulur.
@@ -158,7 +172,7 @@ versions"""),
 
 **Neden birleştiriyoruz?** Yazarlar veriyi gözetimsiz anomali tespiti için ayırmış. Training dosyasında 1.269 (%0,17), validation dosyasında 786 (%0,42) şüpheli kayıt var ve bunların hiçbiri kötü amaçlı (`evil = 1`) değil. Şüphelilerin ≈ %98,8'i ve kötü amaçlı kayıtların tamamı testing dosyasında. Orijinal ayrımla gözetimli bir model eğitseydik, model eğitimde az sayıda şüpheli örnek görecek, testteki saldırıdan ise hiç örnek görmeyecekti.
 
-`args` (yapılandırılmamış metin) ve `threadId` (rastgele kimlik) projede kullanılmadığı için bu yüklemede okunmaz."""),
+İlk yüklemede `args` ve `threadId` dışarıda kalıyor. §1.2 ve §1.3 için dosyaları bu iki alanı da içerecek şekilde okuyoruz."""),
     code("""raw = load_raw()
 EXPECTED = {"training": (763_144, 8, 1_269, 0), "validation": (188_967, 4, 786, 0), "testing": (188_967, 1, 171_459, 158_432)}
 file_table = raw.groupby("source_file", observed=True).agg(
@@ -189,7 +203,8 @@ Model "şüpheli olay nedir?" yerine "bu olay o sunucudan mı geliyor?" sorusunu
 - Anlam, tür, ölçek ve rol sütunlarını biz yazdık. Kaynakları makaledeki Tablo 3 ve Ek A ile proje kararlarıdır.
 - "pandas'ın tahmini", dosya hiçbir tür belirtilmeden okunduğunda pandas'ın seçtiği türdür.
 - "okuma türü", projede kullandığımız türdür (`src/data.py` içindeki `DTYPES`).
-- "farklı değer" ve "örnek" ham verinin tamamından hesaplanıyor. **Etiket kullanılmıyor.**
+- "farklı değer" ve "örnek" sütunları üç ham dosyayı kapsıyor. `sus` ve `evil` dahil her sütun ayrı özetleniyor.
+- **Eksik (%)** her sütunda pandas tarafından eksik okunan hücrelerle yalnızca boşluk içeren metinlerin toplamının satır sayısına bölünüp 100 ile çarpılmasıyla bulunuyor. `[]` geçerli bir boş liste. Örneğin `stackAddresses = []` olduğunda çağrı yığını derinliği sıfırdır.
 
 Ayrıntılı sözlük [`data_dictionary.md`](../data_dictionary.md) dosyasında. Orada türetilmiş ve yardımcı sütunlar da var; aralıklar ve örnekler yalnızca eğitim gruplarından hesaplandı.
 
@@ -218,13 +233,31 @@ DICTIONARY = [  # sütun, anlamı, tür, ölçek, kesikli / sürekli, projedeki 
 ]
 data_dictionary = pd.DataFrame(DICTIONARY, columns=["sütun", "anlamı", "tür", "ölçek", "kesikli / sürekli", "projedeki rolü"]).set_index("sütun")
 assert list(data_dictionary.index) == RAW_COLUMNS
+units = {
+    "timestamp": "saniye", "processId": "süreç kimliği", "threadId": "iş parçacığı kimliği",
+    "parentProcessId": "üst süreç kimliği", "userId": "kullanıcı kimliği",
+    "mountNamespace": "bağlama alanı kimliği", "processName": "komut adı", "hostName": "sunucu adı",
+    "eventId": "olay kodu", "eventName": "olay adı", "stackAddresses": "adres listesi",
+    "argsNum": "adet", "returnValue": "olaya bağlı dönüş kodu", "args": "argüman listesi",
+    "sus": "0 normal, 1 şüpheli", "evil": "0 işaretlenmemiş, 1 kötü amaçlı",
+}
+assert set(units) == set(RAW_COLUMNS) and len(all16) == len(raw)
+data_dictionary["birim / kategoriler"] = pd.Series(units)
+# Eksik okunan hücrelerle boş metinleri ayrı sayarak çift sayımı önlüyoruz.
+missing = all16.isna().sum()
+blank = pd.Series(0, index=all16.columns, dtype="int64")
+for col in all16.select_dtypes(include=["object", "string"]):
+    blank[col] = all16[col].str.strip().eq("").fillna(False).sum()
+data_dictionary["eksik (adet)"] = missing + blank
+data_dictionary["eksik (%)"] = 100 * data_dictionary["eksik (adet)"] / len(all16)
 data_dictionary["pandas'ın tahmini"] = all16.dtypes.astype(str)
 data_dictionary["okuma türü"] = pd.Series(DTYPES).reindex(data_dictionary.index).fillna("okunmuyor")
 data_dictionary["farklı değer"] = all16.nunique()
 data_dictionary["örnek (1. satır)"] = all16.iloc[0].astype(str).str.slice(0, 30)
-data_dictionary"""),
+data_dictionary.round({"eksik (%)": 2})"""),
     md("""**Ne bulduk?**
-- **pandas'ın tahmini nerede yanlış?** (1. hafta laboratuvarı, 4.2. bölüm)
+- **Eksik veri.** 16 sütunun her birinde eksik hücre sayısı 0 (%0,00). Bu nedenle eksik değer ataması yapmadık.
+- **Pandas türüyle değişkenin anlamı nerede ayrılıyor?**
   - pandas 6 kimlik ve kod sütununu `int64`, yani sayı olarak okuyor: `processId`, `threadId`, `parentProcessId`, `userId`, `mountNamespace` ve `eventId`. Oysa bunlar nominal: 381 numaralı süreç 190 numaralı süreçten "büyük" değil.
   - `sus` ve `evil` de `int64` okunuyor, ama ikisi de ikili kategori.
   - Metin sütunlarının türü (`str`) doğru tahmin ediliyor.
@@ -238,9 +271,9 @@ data_dictionary"""),
 - **Neden sözlük dosyasından farklı?** Bu sayılar ham verinin tamamından. `data_dictionary.md`'deki değerler (ör. `processName` 227, `eventId` 45) yalnızca eğitim gruplarından hesaplandığı için daha küçük.
 
 **Projeye etkisi:**
-- **Kimlik sütunları:** Sayı gibi görünen kimlik sütunlarının ortalaması ya da "büyüklüğü" anlamsız. Bu yüzden betimlemelerde bunlara kategori gibi davranıyoruz. Nasıl kodlanacaklarına (one-hot, sıra kodu, kategorik bölme) her model sahibi kendi notebook'unda karar veriyor; 1. hafta laboratuvarının 4.7. bölümü de kodlamanın türe bağlı olduğunu anlatıyor.
+- **Kimlik sütunları.** Süreç numaraları ve olay kodları yalnızca kimlik bildirir. Bu nedenle bunları tanıtırken ortalamaları yerine kaç farklı değer aldıklarını gösteriyoruz.
 - **Rol sütunu:** Hangi sütunun modele girip girmeyeceğini baştan belirliyor:
-  - `evil` sızıntı olduğu için hiç kullanılmaz.
+  - `evil` sızıntıya yol açacağı için model girdilerinden çıkarılır.
   - `hostName` ve `timestamp` sunucu kimliği taşıdığı için, süreç numaraları da oturum etiketi olduğu için (§2.5) yalnızca ablation'da kullanılır."""),
 
     md(f"""### 1.3 Veri kalitesi
@@ -254,15 +287,15 @@ data_dictionary"""),
 
 {ECE} Değer aralığı kontrolü Ece'nin notebook'undan; etiket kullanmıyor."""),
     code("""raw_cols = [c for c in raw.columns if c not in ("source_file", "source_row")]
-missing = raw[raw_cols].isna().sum()
-blank = {c: int(raw[c].str.fullmatch(r"\\s*").fillna(False).sum()) for c in raw_cols if raw[c].dtype == "string"}
+# §1.2'deki sayımlar, args ve threadId dahil 16 ham sütunu kapsıyor.
+assert int((missing + blank).sum()) == int(data_dictionary["eksik (adet)"].sum())
 dup_all16 = int(all16.duplicated().sum())          # 16 sütunun tamamıyla birebir tekrar (args ve threadId dahil)
 dup_used = int(raw.duplicated(raw_cols).sum())
 del all16
 
 quality = pd.Series({
     "eksik hücre": int(missing.sum()),
-    "boş / yalnızca boşluk metin hücresi": sum(blank.values()),
+    "boş / yalnızca boşluk metin hücresi": int(blank.sum()),
     "birebir tekrar (16 ham sütun)": dup_all16,
     "birebir tekrar (kullanılan 14 ham sütun; args ve threadId hariç)": dup_used,
     "eventId–eventName birebir mi": bool(raw.groupby("eventId").eventName.nunique().max() == 1 and raw.groupby("eventName").eventId.nunique().max() == 1),
@@ -412,7 +445,7 @@ Bu güvence 14 sütun içindir. Model 12 sütun gördüğü için, yalnızca sü
 - **Tabakalama** (stratification), her parçada şüpheli oranının yaklaşık aynı kalmasını sağlar. `StratifiedGroupKFold` hem grupları bölmez hem de bu oranı korumaya çalışır.
 - **Final test kümesi:** `StratifiedGroupKFold(5, shuffle=True, random_state=42)` ile ayrıldı; ilk katman final test kümesidir (≈ %20). Eğitim kısmında aynı yöntemle 5 CV katmanı üretildi.
 - **Çapraz doğrulama** (CV): Eğitim kümesi 5 parçaya (katmana) bölünür. Her turda bir katman doğrulama için ayrılır, model diğer dördüyle eğitilir. Böylece her model 5 skor alır; bunların ortalaması ile standart sapması raporlanır.
-- **Final test kümesinin kullanımı:** En sonda, bir kez kullanılır. Ekip dört modelin de bu tek değerlendirmede raporlanmasını istiyor. Bu, önerideki "yalnızca seçilen model" kuralından bir değişiklik ve hocanın teyidini bekliyor (`reports/final_test_protokolu.md`).
+- **Final test planı.** İki üye de modellerini, ayarlarını ve eşiklerini sabitleyene kadar test kapalı kalır. Ardından her üye kendi dört modelini ve kukla modeli aynı final turunda birer kez değerlendirir. Ekip notebook'u yalnızca JSON sonuçlarını okur. Öneriden farklı olan bu plan `reports/final_test_protokolu.md` dosyasında açıklanıyor.
 
 **Ayrım okunur, yeniden üretilmez.**
 - Ortak ayrım 02.12.2026'da bir kez üretildi ve `results/group_splits.parquet` dosyasına kaydedildi.
@@ -441,7 +474,7 @@ display(split_table); display(cv_table.round(4))"""),
 
 Final test kümesi için yalnızca satır sayısı yazdırılıyor; etiket özeti üretilmiyor.
 
-**Projeye etkisi:** Bundan sonraki bütün notebook'lar katmanları `attach_splits()` ile bu dosyadan okur. Final test satırları bundan sonra hedef etiketli hiçbir analize girmiyor. §2.5'te yalnızca, korumaların test satırlarını reddettiğini göstermek ve 12 sütunluk girdileri saymak için (etiketsiz) kullanılıyorlar."""),
+**Projeye etkisi:** Model notebook'ları doğrulanan katmanları `attach_splits()` ile veriye ekler. Bu notebook'un sonraki bölümlerinde final test satırlarını hedef etiketli analizlere katmıyoruz. §2.5'te yalnızca, korumaların test satırlarını reddettiğini göstermek ve 12 sütunluk girdileri saymak için (etiketsiz) kullanılıyorlar."""),
     code("""# Aynı katmanlar tam (tekilleştirilmemiş) veriye de uygulanabilir: her ham satır kendi grubunun tarafına düşer.
 f = attach_splits(full[["feature_group", "sus"]], splits)
 check_no_group_leakage(f)
@@ -472,7 +505,7 @@ A ile B arasındaki fark bu durumda yalnızca eğitim verisinden kaynaklanır. E
 - **Ablation girdileri** yalnızca `ablation_inputs(drop=..., add=...)` ile alınır. `drop` yalnızca `MODEL_FEATURES` içinden olabilir; `add` yalnızca `processId`, `parentProcessId`, `hostName` ya da `timestamp` olabilir. Ek denemeler yalnızca CV içinde yapılır.
 - **CV katmanları:** `cv_folds()` kullanılır. Bu fonksiyon test satırı içeren, katman değeri 0–4 dışında olan ya da eksik katmanlı girdiyi reddeder. Korumaların testleri `tests/test_guards.py` dosyasında.
 - **Model girdisi olmayanlar:** `sus`, `evil`, `feature_group`, `row_id`, `n_*`, `group_size`, `label_conflict`, `eventName`, `hostName`, `timestamp` ve `source_file`.
-- **Ön işleme:** Kategorik kodlama, ölçekleme ve dönüşümler model notebook'larında, `Pipeline` içinde yapılır ve her CV katmanında yalnızca eğitim kısmından öğrenilir. Ortak olan tek ayar nadir kategori eşiği: en az 20 kayıt. Eğitimde hiç görülmemiş değerlerin nasıl kodlandığı kodlayıcıya göre değişir (§3.8).
+- **Ön işleme.** Ana modeller beş kategorik alanı aynı one-hot yöntemiyle kodlar (§3.8.1). Kategoriler, nadir değer grupları ve ölçekleme parametreleri her katmanın eğitim kısmında öğrenilir.
 
 **Süreç numaraları neden ana modelde yok? (karar 12.12.2026)**
 - **Numara olayın değil, oturumun etiketi:** İşletim sistemi 0, 1 ve 2 dışındaki numaraları süreç açılırken verir. Aynı numara başka bir sunucuda ya da başka bir zamanda bambaşka bir programa ait olabilir.
@@ -520,7 +553,7 @@ pd.DataFrame(twin).set_index("katman")"""),
 **Projeye etkisi:**
 - "Ana veri her farklı girdiyi bir kez içerir" ifadesi yalnızca 14 sütun için doğru. Model açısından bir girdi, kaç farklı süreç numarasıyla görüldüyse ana veride o kadar satırla temsil ediliyor; bu da o girdiye ağırlık veriyor.
 - Grup bazlı ayrım, aynı 14 sütunluk birleşimin iki tarafa düşmesini engelliyor; **aynı model girdisinin iki tarafa düşmesini engellemiyor.** Bu yüzden CV skorları büyük ölçüde eğitimde birebir görülmüş girdiler üzerinde ölçülecek ve görülmemiş girdilere genellemeyi tek başına göstermeyecek.
-- Model notebook'larında CV sonuçları ayrıca iki alt kümede raporlanacak: eğitimde aynı girdisi olan ve olmayan doğrulama satırları (CLAUDE.md §7, madde 7; final test protokolü §4.2). Görülmemiş alt küme küçük olduğu için skorları daha oynak olacak.
+- Model notebook'larında CV sonuçları ayrıca iki alt kümede raporlanacak: eğitimde aynı girdisi olan ve olmayan doğrulama satırları (final test protokolü §4.2). Görülmemiş alt küme küçük olduğu için skorları daha oynak olacak.
 - Ayrım ve tekilleştirme kararı değişmiyor; katman dosyası sabit. Bu durum bir sınırlılık olarak raporlanır (rapor §8.1, §10.2)."""),
 
     # ------------------------------------------------------------------------------------------ 3 EDA
@@ -652,7 +685,40 @@ train.groupby("sus")[NUMERIC_FEATURES].describe().T.round(2)"""),
   - `stackDepth`: ortanca normal olaylarda 1, şüphelilerde 0; ortalama 1,39 ve 0,64.
   - `returnValue`: ortanca iki sınıfta da 0; üst çeyrek normal olaylarda 4, şüphelilerde 106,5.
 - **Yorum:** Tek başına `argsNum` iki sınıfı ayırmıyor gibi görünüyor. `stackDepth` ve `returnValue` dağılımları kayıyor ama büyük ölçüde örtüşüyor. Bu yüzden tek bir sayısal öznitelikle iyi bir ayrım beklemiyoruz.
-- **Projeye etkisi:** Modelin bu öznitelikleri diğerleriyle birlikte kullanması gerekecek. `returnValue`'nun çok geniş aralığı, ölçeğe duyarlı modellerde (LR) bir dönüşüm gerektirebilir; bu karar model notebook'unda verilir."""),
+- **Projeye etkisi:** Modelin bu öznitelikleri diğerleriyle birlikte kullanması gerekecek. `returnValue` geniş bir aralığa yayıldığı için ortak ön işlemede işareti koruyan log dönüşümü ve standartlaştırma kullanıyoruz (§3.8.1)."""),
+
+    md(f"""#### 3.3.1 Hangi sayısal değerler dağılımın dışında kalıyor?
+
+{ECE} Ece'nin Tukey analizini ortak eğitim kümesinde tekrarladık. Ayrıca her sınıfın ne kadarının işaretlendiğini ve birden fazla sınırı aşan satırların sayımı nasıl etkilediğini inceledik.
+
+Her sütun için sıralı değerlerin alt ve üst çeyreklerini (Q1, Q3) hesaplıyoruz. Ortadaki %50'nin genişliği `IQR = Q3 − Q1`. Tukey kuralı, `Q1 − 1,5 × IQR` değerinin altında veya `Q3 + 1,5 × IQR` değerinin üstünde kalan gözlemleri işaretler. Sınıra eşit olanlar içeride kalır.
+
+**Tablo 3b. Tekilleştirilmiş eğitim kümesinde Tukey sınırları ve sınır dışı kayıtlar.** Sınırları her öznitelik için bütün eğitim satırlarından, etikete bakmadan hesaplıyoruz. Son iki sütunda aynı sınırları kullanıyor ve her sınıfın kendi satır sayısına bölüyoruz. `argsNum` argüman sayısı, `stackDepth` çağrı yığınındaki adres sayısı, `returnValue` ise anlamı olaya bağlı bir dönüş kodu. Şekil 2'deki görsel dönüşümü burada uygulamıyoruz."""),
+    code("""assert train["set"].eq("train").all()
+sayisal = train[NUMERIC_FEATURES]
+q1, q3 = sayisal.quantile(0.25), sayisal.quantile(0.75)
+iqr = q3 - q1
+alt, ust = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+asagida, yukarida = sayisal.lt(alt), sayisal.gt(ust)
+disarida = asagida | yukarida
+sinif_orani = disarida.groupby(train["sus"]).mean() * 100
+iqr_ozeti = pd.DataFrame({
+    "Q1": q1, "Q3": q3, "IQR": iqr, "Alt sınır": alt, "Üst sınır": ust,
+    "Altında": asagida.sum(), "Üstünde": yukarida.sum(),
+    "Toplam": disarida.sum(), "Tümü (%)": 100 * disarida.mean(),
+    "Normal (%)": sinif_orani.loc[0], "Şüpheli (%)": sinif_orani.loc[1],
+})
+display(iqr_ozeti.round(2))
+
+# Aynı satır birkaç sütunda işaretlenebilir. Satır toplamında her kaydı bir kez sayıyoruz.
+en_az_bir = disarida.any(axis=1)
+supheli = train["sus"].eq(1)
+print(f"En az bir sınırın dışında kalan kayıtlar: {en_az_bir.sum()} / {len(train)} (%{100 * en_az_bir.mean():.2f})")
+print(f"Şüpheli kayıtlar içinde işaretlenenler: {(en_az_bir & supheli).sum()} / {supheli.sum()} (%{100 * en_az_bir[supheli].mean():.2f})")
+print(f"Birden fazla sütunda işaretlenen satırlar: {disarida.sum(axis=1).gt(1).sum()}")"""),
+    md("""**Ne bulduk?** `returnValue` için alt sınır −6, üst sınır 10. Bu aralığın dışında kalan 4.219 kaydın 4.061'i üst sınırı aşıyor. Sınır dışında kalma oranı normal kayıtlarda %9,89, şüphelilerde %30,23. `stackDepth` için bunun tersi geçerli. Beşten fazla adres içeren yığınlar normal kayıtlarda %3,70, şüphelilerde %0,82 oranında görülüyor. `argsNum` için sınırı aşan kayıt yok.
+
+**Kararımız.** İki sütunda birden işaretlenen 336 satırı bir kez sayınca 5.091 farklı kayıt kalıyor. Hepsini silseydik 3.536 şüpheli kaydın 1.096'sını, yaklaşık %31'ini kaybederdik. Bir sistem çağrısının büyük bir değer döndürmesi tek başına kayıt hatası anlamına gelmiyor. Bu yüzden satırları ve özgün değerleri koruduk. Bu sınırları yalnızca veriyi tanımak için kullandık."""),
 
     md(f"""### 3.4 Argüman sayısı ve dönüş işareti: tekrar ağırlığı bulguyu değiştiriyor mu? (Veri: ikisi birlikte)
 **Neden?** Ece'nin ön incelemesinde, tekrarlı tam veride "şüpheli olayların çoğu 3 argümanlı ve hatayla dönüyor" bulgusu çıkmıştı. §3.3'te ise tekil veride `argsNum` iki sınıfta neredeyse aynı dağılıyor. Aynı soruyu iki veride yan yana soruyoruz ki farkın tekrar ağırlığından gelip gelmediğini görelim.
@@ -775,7 +841,7 @@ save(fig, "sekil_04_grup_sus_oranlari.png")"""),
 - **Projeye etkisi:**
   - `userId`'nin bilgisinin büyük kısmı 1000 eşiğinde, yani `isSystemUser`'da.
   - Ama şüphelilerin yaklaşık dörtte biri root kullanıcısından geliyor. Modelin bunları yakalayabilmesi için `userId` dışındaki özniteliklere ihtiyacı var.
-  - 8 değerin hepsi eğitim kümesinin tamamında en az 20 satırda görülüyor (Tablo 8). Bir değerin bir CV katmanında nadir sayılıp sayılmadığı, model notebook'unda katman bazında kontrol edilir."""),
+  - 8 değerin hepsi eğitim kümesinin tamamında en az 20 satırda görülüyor (Tablo 8). Bir değerin nadir sayılıp sayılmayacağını her katmanın eğitim satırları belirler (§3.8.1)."""),
 
     md("""### 3.7 Karşılıklı bilgi (Veri: tekil eğitim verisi)
 **Neden?** Tablo ve şekiller öznitelikleri tek tek gösteriyor. Karşılıklı bilgi (mutual information, MI) ise her özniteliğin hedef hakkında ne kadar bilgi taşıdığını tek bir sayıyla özetliyor; böylece öznitelikleri aynı ölçekte sıralayabiliyoruz.
@@ -803,11 +869,11 @@ mi.sort_values(ascending=False).round(4).to_frame("MI")"""),
   - `parentProcessId` (257 farklı değer) ve `processId` (592 farklı değer) çok sayıda değeri olan kimlik sütunları. Kesikli MI tahmini bu tür sütunlarda bilgiyi olduğundan fazla gösterebilir, çünkü birçok değer yalnızca birkaç satırda ve tek bir sınıfta görülür. Bu yüksek değerler, yeni olaylara genellenecek bir örüntüden çok bu eğitim kümesindeki numaraları yansıtıyor olabilir.
 - **MI ne söylemez?** MI her özniteliği **tek başına** değerlendirir. İki öznitelik aynı bilgiyi taşıyorsa (`userId` ve `isSystemUser` gibi) ikisi de yüksek görünür, ama birlikte kullanıldıklarında bilgi toplanmaz. MI nedensellik göstermez ve bir modelin başarısını tek başına öngörmez.
 - **Projeye etkisi:**
-  - Bu sıralama öznitelik seçimi için kullanılmıyor. Ana model 12 öznitelik kullanıyor; süreç numaraları anlamları yüzünden çıkarıldı (§2.5), MI değerleri yüzünden değil. Seçim yapılsaydı, 4. haftadaki kural gereği her CV katmanında `Pipeline` içinde yapılması gerekirdi.
+  - Buradaki sıralama eğitim kümesinin tamamını özetliyor. Bunu hazır bir seçim listesi olarak kullanırsak doğrulama etiketleri seçimi etkilemiş olur. Bu yüzden model notebook'larında her katmanın eğitim kısmında yeniden seçim yapacağız. Ramazan karşılıklı bilgi (MI), Ece L1 kullanacak. Süreç numaralarını çıkarma gerekçemiz §2.5'te açıklanıyor.
   - Model aşamasında bu sıralamayı permütasyon önemiyle karşılaştıracağız. 11. hafta laboratuvarı da raporda safsızlık tabanlı önem yerine permütasyon önemini öneriyor."""),
 
     md("""### 3.8 Kategorik sütunların kardinalitesi ve ortak nadir eşiği (Veri: tekil eğitim verisi, etiket kullanılmıyor)
-**Neden?** **Kardinalite**, bir sütundaki farklı değer sayısıdır. 3 değerli bir sütun ile 592 değerli bir sütun aynı şekilde kodlanamaz. Kodlamanın kendisi modele özel ve model notebook'larında yapılıyor; ama ekip **nadir kategori eşiğini ortak** tutuyor: bir değer, CV katmanının eğitim kısmında 20'den az geçiyorsa nadir sayılır ve diğer nadir değerlerle tek bir koda ya da sütuna toplanır. Eğitimde hiç görülmemiş (bilinmeyen) değerlerin nasıl kodlandığı ise kodlayıcıya göre değişir (aşağıda). Bu tablo ortak eşiğin dayanağı.
+**Kardinalite** bir sütundaki farklı değer sayısıdır. Örneğin her süreç adına ayrı bir sütun açarsak birkaç kayıtta görülen adlar için de yeni sütunlar oluşur. Aşağıdaki tabloda farklı eşiklerin kaç kategoriyi ayrı tutacağını inceliyoruz. Süreç numaraları tabloda bilgi amacıyla yer alıyor, ana modellerin girdilerine eklenmiyor.
 
 **Tablo 8. Kategorik sütunların kardinalitesi (eğitim kümesi, 35.374 satır).** Sütunların anlamı:
 - `farkli_deger`: sütundaki farklı değer sayısı.
@@ -841,90 +907,181 @@ cardinality"""),
 - **Neden 50 değil de 20?** 50 eşiği `processName` için ayrı kategori sayısını 54'ten 34'e düşürür; daha çok bilgi "diğer" grubunda kaybolur. 20'nin altındaki değerler ise birkaç satırdan ibaret; bunlar için öğrenilecek bir katsayı ya da bölme güvenilir olmaz.
 - **Önemli not:** Eşik bir model skoruna bakılarak seçilmedi; kardinalite tablosuna dayanan bir varsayılan olarak seçildi.
 
-**Projeye etkisi:** Model sahipleri kodlamayı kendi `Pipeline`'larında yapacak ve eşiği her CV katmanının yalnızca eğitim kısmından öğrenecek. `src/features.py` içindeki hazır kodlayıcılar bu eşiği kullanıyor ve gerektiğinde kullanılabilir. Nadir ve bilinmeyen değerleri farklı biçimlerde kodluyorlar:
+**Kararımız.** Tüm ana modellerde aynı beş alanı one-hot yöntemiyle kodlayacağız (§3.8.1). Her katmanda 20 kayıt eşiğini sabit tutuyoruz. Hangi değerlerin bu eşiğe ulaştığını yalnızca o katmanın eğitim satırlarından öğreniyoruz."""),
 
-| Kodlayıcı (`src/features.py`) | Nadir değer (eğitim kısmında < 20) | Eğitimde hiç görülmemiş değer |
-|---|---|---|
-| `make_linear_preprocessor` (LR, one-hot) | O sütunun tek "infrequent" (diğer) sütunu | O katmanda "infrequent" sütunu varsa ona gider; yoksa o sütunun bütün one-hot değerleri 0 olur |
-| `make_tree_preprocessor` (DT/RF) | Yalnızca `processName`: tek ortak sıra kodu | `processName`: −1 (nadir koddan ayrı). Diğer kategorik sütunlar (`userId`, `mountNamespace`, `eventId`, `returnSign`) ham değerle geçer; onlara nadir eşiği uygulanmaz |
-| `make_hgb_preprocessor` (HGB) | Tek ortak kategori kodu | Eksik değer (NaN); HGB bunu eksik değer kutusuna koyar |
+    md(f"""#### 3.8.1 Ortak One-Hot Encoding
 
-Testleri `tests/test_preprocessing.py` dosyasında."""),
+{ECE} Ortak işlevi Ece'nin model notebook'undaki `on_isleme_kur` düzenine göre hazırladık.
 
-    md("""### 3.9 EDA'nın sınırlılıkları ve model aşamasına notlar
+**Neden?** Örneğin `eventId` değeri 42 olan bir olayın, kodu 21 olan olaya göre iki kat önemli olduğunu söyleyemeyiz. One-hot kodlamada her sık kategoriye bir sütun açılır. Kayıt o kategoriye aitse ilgili hücre 1, diğerleri 0 olur. Böylece modele olay kodları arasında yapay bir büyüklük sırası vermeyiz.
+
+| Başlangıçtaki alanlar | Ortak işlem |
+|---|---|
+| `userId`, `mountNamespace`, `processName`, `eventId`, `returnSign` | Her alanı ayrı ayrı one-hot kodla. 20'den az görülen değerleri o alanın “diğer” sütununda birleştir. |
+| `returnValue` | İşareti koruyan log dönüşümü uygula, ardından standartlaştır. |
+| `stackDepth` | Sıfırı koruyan `log1p` dönüşümünü uygula, ardından standartlaştır. |
+| `argsNum` | Standartlaştır. |
+| `isOSProcess`, `isOSParent`, `isSystemUser`, `isDefaultMount` | 0 ve 1 değerlerini koru. |
+
+**Yeni bir değer gelirse ne olur?** Eğitimde ilgili alan için bir “diğer” sütunu oluşmuşsa yeni değer oraya gider. Oluşmamışsa yalnızca o alanın one-hot sütunları sıfır kalır. Başka alanların değerleri değişmez.
+
+**Tablo 8b. Beş eğitim katmanında kodlama kontrolü.** Her turda yeni bir dönüştürücü kuruyoruz. Kategorileri ve ölçekleme istatistiklerini eğitim kısmında öğrenip doğrulama kısmına uyguluyoruz. Son iki sütun, doğrulamada o katmanın eğitim kısmında hiç görülmemiş süreç adlarını ve olay kodlarını taşıyan satırların yüzdesini gösteriyor. Burada sınıf etiketlerini kullanmıyoruz."""),
+    code("""from src.features import ONEHOT_FEATURES, make_shared_preprocessor
+
+def kodlama_kontrolu(veri):
+    X = model_inputs(veri)
+    satirlar = []
+    for k, (egit, dogrula) in enumerate(cv_folds(veri)):
+        egitim, dogrulama = X.iloc[egit], X.iloc[dogrula]
+        donusturucu = make_shared_preprocessor()
+        kodlu_egitim = donusturucu.fit_transform(egitim)
+        kodlu_dogrulama = donusturucu.transform(dogrulama)
+        kodlayici = donusturucu.named_transformers_["kategorik"]
+        for alan, kategoriler in zip(ONEHOT_FEATURES, kodlayici.categories_, strict=True):
+            assert set(kategoriler) == set(egitim[alan].unique())
+        assert kodlu_egitim.shape[1] == kodlu_dogrulama.shape[1]
+        satirlar.append({
+            "Katman": k, "Eğitim": len(egitim), "Doğrulama": len(dogrulama),
+            "One-hot sütunu": len(kodlayici.get_feature_names_out()),
+            "Toplam sütun": kodlu_egitim.shape[1],
+            "Yeni processName (%)": 100 * (~dogrulama.processName.isin(egitim.processName)).mean(),
+            "Yeni eventId (%)": 100 * (~dogrulama.eventId.isin(egitim.eventId)).mean(),
+        })
+    return pd.DataFrame(satirlar).set_index("Katman").round(2)
+
+kodlama_ozeti = kodlama_kontrolu(train)
+kodlama_ozeti"""),
+    md("""**Ne bulduk?** Her katmanda eğitim ve doğrulama matrislerinin sütun sayısı eşleşti. 12 başlangıç özniteliği, katmana göre **98–102 sütuna** dönüştü. Bunun 91–95 sütununu kategoriler, kalan yedisini üç sayısal alan ve dört ikili gösterge oluşturuyor. Eğitim satırları değiştikçe bazı kategoriler 20 kayıt eşiğinin altında veya üstünde kalabiliyor.
+
+**Model aşamasına etkisi.** Bu hücre yalnızca kontrol amaçlı. Model notebook'larında her `Pipeline` ortak dönüşümü kendi eğitim satırlarından öğrenecek. HGB ve GaussianNB için `dense=True` aynı değerleri yoğun matriste verir. Öznitelik seçimini katman içinde yapacağız. Sıralı kodlamayı karar ağacında yalnızca ek bir karşılaştırma olarak ele alacağız."""),
+
+    md(f"""### 3.9 Hangi öznitelikler benzer bilgi taşıyor?
+
+{ECE} Ece'nin Spearman incelemesini ortak eğitim kümesinde tekrarladık. §3.7'de her özniteliğin hedefle ilişkisine baktık. Burada özniteliklerin **birbirleriyle** ilişkisini inceliyoruz.
+
+Spearman katsayısı (ρ), iki sütundaki değerlerin sıralarının ne kadar birlikte değiştiğini ölçer. +1'e yakın değerler aynı yönde, −1'e yakın değerler ters yönde güçlü bir sıralama ilişkisi gösterir. Sıfıra yakın bir katsayı başka tür bir ilişkiyi dışlamaz.
+
+Üç sayısal sütuna dört ikili göstergeyi ve `returnSign` sütununu ekledik. Yalnızca bu incelemede dönüş işaretlerini negatif, sıfır, pozitif sırasıyla ele alıyoruz. İkili göstergelerde 1 ilgili durumun varlığını gösteriyor. Kimliklere ve süreç adlarına keyfî bir sıra vermemek için `userId`, `mountNamespace`, `eventId` ve `processName` dışarıda kaldı. Hedef etiketi matrise girmiyor."""),
+    code("""assert train["set"].eq("train").all()
+kor_sutunlari = NUMERIC_FEATURES + ["returnSign"] + BINARY_FEATURES
+kor = train[kor_sutunlari].corr(method="spearman")
+assert kor.notna().all().all(), "Sabit veya eksik bir sütun için korelasyon tanımsız."
+
+# Simetrik matrisin köşegenini ve yinelenen çiftleri sıralamadan çıkarıyoruz.
+ciftler = kor.where(np.triu(np.ones(kor.shape, dtype=bool), k=1)).stack().dropna()
+en_guclu = ciftler.abs().nlargest(2).index
+for a, b in en_guclu:
+    print(f"{a} ve {b} için ρ = {kor.loc[a, b]:.4f}")
+
+fig, ax = plt.subplots(figsize=(9.2, 7.3))
+grafik = ax.imshow(kor.to_numpy(), cmap="RdBu", vmin=-1, vmax=1)
+ax.grid(False)
+ax.set_xticks(range(len(kor)), kor.columns, rotation=32, ha="right", rotation_mode="anchor")
+ax.set_yticks(range(len(kor)), kor.index)
+ax.set_xlabel("Öznitelik")
+ax.set_ylabel("Öznitelik")
+for i, satir in enumerate(kor.to_numpy()):
+    for j, deger in enumerate(satir):
+        etiket = f"{deger:.2f}" if abs(deger) >= 0.005 else "0.00"
+        ax.text(j, i, etiket, ha="center", va="center", fontsize=10,
+                color="white" if abs(deger) > 0.6 else INK)
+ax.set_title("Şekil 6. Spearman korelasyonu (tekil eğitim verisi)",
+             loc="left", pad=16, fontsize=12, color=INK)
+fig.colorbar(grafik, ax=ax, fraction=0.045, pad=0.04, label="Spearman ρ (birimsiz)")
+save(fig, "sekil_06_spearman.png")"""),
+    md("""*Şekil 6. En güçlü ilişki `returnValue` ile ondan türetilen `returnSign` arasında (ρ = 0,9778). Bu örtüşme nedeniyle iki alanın önemini yorumlarken ortak kaynağını dikkate alacağız.*
+
+**Neden böyle çıktı?** Örneğin 15 ve 48 farklı dönüş değerleri olsa da ikisinin işareti +1. İşaret, değerin yönünü koruyor ama büyüklüğünü kaybediyor. Bu yüzden sıralamalar çok benzerken katsayı tam olarak 1 çıkmıyor. Kalan çiftlerde en yüksek mutlak katsayı `argsNum` ile `returnValue` arasında (ρ = 0,3982).
+
+**Kararımız.** Bu tabloya bakarak ortak 12 girdiden birini çıkarmadık. İki alanın aynı bilgiyi kısmen paylaşması, modelin ikisinden de yararlanamayacağını göstermez. Birini ya da ikisini seçme kararını her üyenin öznitelik seçim yöntemi, çapraz doğrulamanın her turunda yalnızca o turun eğitim satırlarından öğrenecek."""),
+
+    md("""### 3.10 EDA'nın sınırlılıkları ve model aşamasına notlar
 **Sınırlılıklar:**
 - **Etiketler.** Etiketler tek bir değerlendiricinin elle verdiği etiketlerdir (makale, dipnot 3) ve harici kullanıcı trafiği tanım gereği şüpheli sayılmıştır (dipnot 4). Etiket hataları ya da etiket tanımından gelen ilişkiler bulguları etkileyebilir.
 - **Tek saldırı, tek sunucu.** Şüphelilerin %99'u tek sunucudan geliyor. Bu bölümdeki farklar bu tek saldırının özelliklerini yansıtıyor olabilir; başka sunuculara ve saldırılara genellenip genellenmediğini bilmiyoruz.
 - **İki veri, iki ağırlık.** Tekil ve tekrarlı veride oranlar farklı (Tablo 2, §3.4). Her bulgu yalnızca kullanıldığı veri için geçerli.
-- **Tek değişkenli bakış.** Bu bölüm öznitelikleri tek tek inceliyor; özniteliklerin birlikte nasıl çalıştığını göstermiyor.
+- **Korelasyonun sınırı.** Spearman katsayısı iki değişkenin sıraları arasındaki ilişkiyi özetler. Birden fazla özniteliğin birlikte tahmine katkısını bu tablodan çıkaramayız.
 - **Gözlemsel veri.** Buradaki ilişkiler birliktelik ilişkileridir; neden-sonuç ilişkisi göstermez.
 - **Önceki tam veri incelemesi.** Hedef etiketli bazı özetler daha önce test grupları dahil görüldü (denetim kaydı). EDA'nın eğitimle sınırlandırılması o incelemeyi geri almıyor.
 
 **Model aşamasına notlar:**
-- **Dengesizlik:** Tekil eğitim verisinde şüpheli oranı ≈ %10. Dengesizlik var ama aşırı değil; `class_weight` ve PR-AUC uygun seçimler. PR-AUC'nin "beceri yok" referansı ≈ 0,10.
+- **Dengesizlik.** Tekil eğitim verisinde şüpheli oranı yaklaşık %10. Sabit skorlu bir modelin AP değeri de yaklaşık 0,10. Sınıf ağırlığı veya yeniden örnekleme kullanırsak bunu her katmanın eğitim parçasıyla sınırlayacağız.
 - **Sunucu kimliği:** `hostName` sunucu kimliği taşıyor (Şekil 1). Ana modele girmez, yalnızca ablation'da kullanılır.
 - **Dolaylı kimlik riski:** `userId` ≥ 1000, `tsm` ve `sh` eğitim kümesinde %100 şüpheli (§3.6). Bunlar `hostName` kadar açık olmasa da dolaylı bir "sunucu / saldırı kimliği" ya da etiket tanımı bilgisi taşıyor olabilir. Yüksek skorlar bu yüzden iyimser olabilir; `processName` ablation'ı ve raporun §10.2 bölümü bunu ele almalı.
 - **Sayısal öznitelikler:** Sınıflar arasında kayma var ama dağılımlar büyük ölçüde örtüşüyor (Şekil 2). Tekrar ağırlığı bazı bulguları değiştirebiliyor (§3.4).
+- **Uç değerler ve örtüşme.** Tukey sınırlarını aşan kayıtları koruduk (§3.3.1). `returnSign` doğrudan `returnValue` üzerinden hesaplandığı için iki alanın önemini birlikte yorumlayacağız (§3.9).
 - **Süreç numaraları:** MI'da üst sıralarda (Şekil 5), ama ana modele girmiyor (§2.5).
-- **Kodlama:** Kimlik sütunlarının çok sayıda değeri olması kodlama kararını doğrudan etkiliyor (Tablo 8); kodlama model notebook'larında.
+- **Kodlama.** Ana karşılaştırmada ortak one-hot kodlama ve 20 kayıt eşiği kullanılır (Tablo 8b).
 - **Aynı girdi iki tarafta:** Model 12 sütun gördüğü için CV doğrulama satırlarının ≈ %91'inin birebir aynı girdisi eğitimde var (§2.5) ve eğitimde birçok girdi iki etiketle görülüyor (§3.2). CV sonuçları eşi olan / olmayan satırlar için ayrıca verilmeli."""),
 
-    # ------------------------------------------------------------------------------------------ 4 temel model
-    md("""## 4. Temel model: DummyClassifier (`strategy="prior"`)
-**Neden?** Yönerge her modelin yanında basit bir temel model raporlanmasını istiyor. Temel model "hiçbir şey öğrenmeden ne kadar skor alınır?" sorusunu yanıtlar. Gerçek bir modelin işe yaradığını söyleyebilmek için bu skorları açıkça geçmesi gerekir.
+    # ------------------------------------------------------------------------------------------ 4 kukla model
+    md("""## 4. Ortak kukla model (`DummyClassifier`)
 
-**`prior` stratejisi ne yapar?** Girdilere hiç bakmaz. Her olaya, eğitimdeki şüpheli oranını (≈ 0,10) şüpheli olma skoru olarak verir. 0,5 eşiğinde bu skor her zaman "şüpheli değil" tahminine dönüşür; yani tahminleri çoğunluk sınıfıdır. 9. hafta laboratuvarı da temel modeli bu stratejiyle kuruyor.
-- **Neden `prior`?** Ekip kararı (12.12.2026). Önceki sürümde `most_frequent` kullanılmıştı. İkisi de her olaya aynı skoru verdiği için PR-AUC, F1, recall, precision ve accuracy aynı çıkar.
-- **Fark nerede?** `prior` olasılık olarak sınıf oranını verdiği için, ileride kalibrasyon ya da log loss gibi olasılık ölçütlerine bakılırsa daha anlamlı bir referanstır.
+**Olayın özelliklerine hiç bakmadan ne kadar başarılı görünebiliriz?** Bunu ölçmek için iki ekip üyesi de `most_frequent` stratejisini kullanıyor. Her turda kukla model, o turun eğitim satırlarında en sık görülen sınıfı bulur ve bütün doğrulama satırlarına aynı sınıfı atar. Bu karşılaştırma, sınıf dengesizliğinin başarı ölçülerini nasıl etkilediğini gösterir.
 
-**Metrikler (şüpheli sınıf için).** Bir olayı şüpheli diye işaretleyip haklı çıkmaya "doğru pozitif" diyoruz.
-- **Recall (duyarlılık)** = yakalanan şüpheli / bütün şüpheliler. "Şüphelilerin ne kadarını yakaladık?"
-- **Precision (kesinlik)** = doğru işaretlenen şüpheli / şüpheli diye işaretlenen bütün olaylar. "Alarm verdiğimiz olayların ne kadarı gerçekten şüpheli?"
-- **F1** = precision ile recall'un harmonik ortalaması. İkisinden biri düşükse F1 de düşük çıkar.
-- **Accuracy (doğruluk)** = doğru tahmin / bütün tahminler. Dengesiz veride yanıltıcıdır.
-- **PR-AUC:** Precision–recall eğrisinin özeti; eşik seçmeden skorların sıralamasını değerlendirir. Kodda `average_precision_score` ile hesaplanıyor. Bu hesap teknik olarak **Average Precision (AP)**: recall'daki her artışı o noktadaki precision ile çarpıp toplar. Raporda "PR-AUC" dediğimiz değer bu AP'dir; 9. hafta laboratuvarı da aynı adlandırmayı kullanıyor. "Beceri yok" referansı, değerlendirilen verinin pozitif oranıdır.
+**Ortak ölçütlerimiz**
 
-**Beklenen sonuç:**
-- Model hiç pozitif tahmin etmediği için doğru pozitif sayısı 0. Bu yüzden recall ve F1 0 çıkar. Precision aslında tanımsızdır (0 / 0); kod bu durumda 0 yazıyor.
-- Accuracy yaklaşık %90 çıkar, çünkü olayların %90'ı zaten şüpheli değil.
-- Her olaya aynı skor verildiği için PR-AUC pozitif orana eşit çıkar.
+| Ölçüt | Bu projede yanıtladığı soru |
+|---|---|
+| PR-AUC (birincil) | Şüpheli olayları sıralamanın başına ne kadar iyi taşıyoruz? |
+| F1 | Kesinlik ve duyarlılığın harmonik ortalaması kaç? |
+| Recall (duyarlılık) | Gerçekten şüpheli olan kayıtların ne kadarını yakalıyoruz? |
+| Precision (kesinlik) | Alarm verdiğimiz kayıtların ne kadarı gerçekten şüpheli? |
 
-Eşik olarak 0,5 kullanılır. OOF (out-of-fold: her satırın, eğitimine katılmadığı katmandaki modelden aldığı) tahminlerden eşik seçimi gerçek modellerde yapılacak. Final test kümesi kullanılmıyor."""),
+PR-AUC için `average_precision_score` ile Average Precision (AP) hesaplıyoruz. AP, duyarlılıktaki her artışı o noktadaki kesinlikle ağırlıklandırır. Bütün kayıtlar aynı skoru aldığında AP, doğrulamadaki şüpheli oranına eşittir. Doğruluğu (accuracy) ayrıca hesaplayıp sınıf dengesinin etkisini göstermek için kullanıyoruz.
+
+**Uygulama.** Ortak beş katmanı kullanıyoruz. Kukla model yalnızca etiket sıklığını kullandığından kodlama veya öznitelik seçimi gerekmiyor. Şüpheli sınıfın skoru için eşik 0,5. Bu eşiği ayarlamıyoruz. Her eğitim satırı tam bir kez doğrulamada yer alıyor. Final test kümesi bu hesaba girmiyor."""),
     code("""from sklearn.dummy import DummyClassifier
-X, y = model_inputs(train), train.sus.to_numpy()   # ana model girdileri: MODEL_FEATURES (12 sütun)
+
+X, y = model_inputs(train), train[TARGET].to_numpy()
+dummy_strategy = "most_frequent"
+dummy_threshold = 0.5
 fold_metrics, fold_info = [], []
-for k, (tr_idx, va_idx) in enumerate(folds):
-    model = DummyClassifier(strategy="prior").fit(X.iloc[tr_idx], y[tr_idx])
+dogrulama_sayisi = np.zeros(len(train), dtype=int)
+yakalanan = 0
+for k, (tr_idx, va_idx) in enumerate(cv_folds(train)):
+    model = DummyClassifier(strategy=dummy_strategy).fit(X.iloc[tr_idx], y[tr_idx])
+    assert model.classes_.tolist() == [0, 1]
     score = model.predict_proba(X.iloc[va_idx])[:, 1]
-    fold_metrics.append(compute_metrics(y[va_idx], score))
-    fold_info.append({"katman": k, "val_satir": len(va_idx), "val_pozitif_orani": y[va_idx].mean()})
+    # En sık sınıf her eğitim parçasında 0. Eski prior stratejisi burada sıfırdan büyük bir skor verirdi.
+    assert np.all(score == 0), "Kukla modelin çoğunluk sınıfını ve stratejisini kontrol edin."
+    metrikler = compute_metrics(y[va_idx], score, threshold=dummy_threshold)
+    oran = float(y[va_idx].mean())
+    assert np.isclose(metrikler["pr_auc"], oran)
+    fold_metrics.append(metrikler)
+    fold_info.append({"katman": k, "val_satir": len(va_idx), "val_pozitif_orani": oran})
+    dogrulama_sayisi[va_idx] += 1
+    yakalanan += int(((score >= dummy_threshold) & (y[va_idx] == 1)).sum())
+assert np.all(dogrulama_sayisi == 1)
+
 per_fold = pd.concat([pd.DataFrame(fold_info), pd.DataFrame(fold_metrics)], axis=1).set_index("katman")
 baseline_summary = summarize_folds(fold_metrics)
-print("Tablo 9. Katman bazında temel model skorları"); display(per_fold.round(4))
-print("Tablo 10. Ortalama ± standart sapma (5 katman)"); display(baseline_summary.round(5))"""),
-    code("""out_dir = ROOT / "results" / "cv"; out_dir.mkdir(parents=True, exist_ok=True)
+ortak_olcutler = ["pr_auc", "f1", "recall", "precision"]
+print("Tablo 9. Kukla modelin doğrulama sonuçları")
+display(per_fold[["val_satir", "val_pozitif_orani"] + ortak_olcutler].round(5))
+print("Tablo 10. Beş katmanın ortalaması ve örnek standart sapması")
+display(baseline_summary.loc[ortak_olcutler].round(5))
+print(f"Ek kontrol: ortalama doğruluk %{100 * baseline_summary.loc['accuracy', 'mean']:.2f}")
+print(f"Yakalanan şüpheli kayıt: {yakalanan} / {int(y.sum())}")"""),
+    code("""out_dir = ROOT / "results" / "cv"
+out_dir.mkdir(parents=True, exist_ok=True)
 record = {
-    "model": "DummyClassifier(strategy='prior')",
+    "model": f"DummyClassifier(strategy='{dummy_strategy}')",
     "data": "main (deduplicated) — training set only, shared group folds",
-    "threshold": 0.5,
+    "threshold": dummy_threshold,
     "per_fold": per_fold.reset_index().to_dict(orient="records"),
     "mean": baseline_summary["mean"].to_dict(),
     "std": baseline_summary["std"].to_dict(),
 }
-(out_dir / "baseline_dummy.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
-print("kaydedildi: results/cv/baseline_dummy.json")"""),
-    md("""**Ne bulduk?** 5 katmanın ortalaması ± standart sapması (Tablo 10):
-- PR-AUC (AP): 0,09996 ± 0,00005. Her katmanda doğrulama kümesinin pozitif oranına eşit.
-- Accuracy: 0,90004 ± 0,00005.
-- F1, recall ve precision: her katmanda 0.
+(out_dir / "baseline_dummy.json").write_text(json.dumps(record, indent=2, allow_nan=False), encoding="utf-8")
+print("Kaydedildi: results/cv/baseline_dummy.json")"""),
+    md("""**Ne bulduk?** Kukla model her turda bütün olaylara “normal” dedi. Böylece 35.374 doğrulama tahmininde 31.838 normal kaydı doğru sınıflandırdı ama 3.536 şüpheli kaydın tamamını kaçırdı. Yaklaşık %90 doğruluk, bu uygulamada tek başına başarıyı göstermiyor.
 
-Standart sapmanın bu kadar küçük olması, tabakalı katmanların pozitif oranlarının neredeyse aynı olmasından kaynaklanıyor (her katmanda yaklaşık 7.075 satırın 707–708'i şüpheli).
+Ortalama PR-AUC **0,09996 ± 0,00005** çıktı. Katmanlardaki şüpheli oranları birbirine çok yakın olduğu için standart sapma küçük. Duyarlılık ve F1 her turda 0. Hiç alarm üretilmediğinde kesinliğin paydası 0 oluyor. Ortak hesaplama işlevi bu durumda `zero_division=0` ile 0 raporluyor.
 
-**Projeye etkisi:**
-- %90 accuracy, hiçbir şüpheliyi yakalamayan bir modelden geliyor. Bu yüzden accuracy bu projede başarı ölçütü değil.
-- Gerçek bir modelin PR-AUC değeri 0,5 ile değil, **0,10** ile karşılaştırılmalı.
-- Bu sonuçlar karşılaştırma tablosunun referans satırı olacak ve `results/cv/baseline_dummy.json` dosyasında saklanıyor.
-- Başarı ölçütü (önerideki §3.6) sabit kalıyor: PR-AUC temel modelin açıkça üzerinde olmalı ve şüpheli sınıfta F1 ≥ 0,80 olmalı."""),
+**Önceki sonuçlarla karşılaştırma.** `prior` her kayda o turun eğitimindeki şüpheli oranını (yaklaşık 0,10), `most_frequent` ise 0 veriyor. İki yöntemde de skorlar kendi katmanlarında sabit ve 0,5 eşiğinin altında. Dolayısıyla olasılık çıktısı değişse de bu veride dört ortak ölçüt aynı kaldı.
+
+**Kararımız.** Model karşılaştırmalarında referans satırını `results/cv/baseline_dummy.json` dosyasından alıyoruz. Bu eğitim katmanlarında AP için dayanak yaklaşık 0,10. Başka bir alt kümede o alt kümenin şüpheli oranını kullanacağız. Önerideki başarı hedefi, kukla modelin AP değerini açıkça geçmek ve şüpheli sınıfta en az 0,80 F1 elde etmek."""),
 
     # ------------------------------------------------------------------------------------------ 5 günlük, 6 özet
     md("""## 5. Hazırlık günlüğü
@@ -950,34 +1107,35 @@ Standart sapmanın bu kadar küçük olması, tabakalı katmanların pozitif ora
 | Tekilleştirme | Her (14 öznitelik, `sus`) birleşimi bir satır; tekrar sayısı `n_events`'te | Çok sık tekrarlanan girdilerin ağırlığını kaldırmak; çelişen etiketlerde keyfi seçim yapmamak | Öğrenen bir adım değil; ama **tüm veride ve etiket kullanılarak** yapıldı (denetim kaydı) | Ana veri (44.217 satır) |
 | Ayrım ve CV katmanları | `feature_group` bazında `StratifiedGroupKFold`; ilk katman final test, eğitimde 5 CV katmanı; dosyadan okunur ve doğrulanır | Aynı 14 öznitelik birleşiminin eğitim ile değerlendirme tarafına birlikte düşmesini engellemek (12 sütunluk model girdisi için bu güvence yok, §2.5); sınıf oranını korumak; bütün modellerde aynı katmanları kullanmak | Öğrenen bir adım değil; tüm veri incelemesinden sonra tasarlandı (denetim kaydı) | `results/group_splits.parquet` |
 
-**B. Veriden öğrenilen adımlar (model notebook'larında, `Pipeline` içinde)**
+**B. Model notebook'larında öğrenilen dönüşümler, seçim ve karar eşiği**
 
 | İşlem | Nerede | Ortak kural | Eğitimden öğrenilen bilgi |
 |---|---|---|---|
-| Kategorik kodlama (one-hot, sıra kodu ya da HGB'nin kategorik bölmesi) | Her model sahibinin notebook'u; DT'de one-hot ile sıra kodu karşılaştırılacak (yalnızca CV) | Nadir kategori eşiği en az 20 kayıt; eğitimde görülmemiş değerlerin kodlanışı kodlayıcıya göre değişir (§3.8) | Kategori listesi, hangi kategorilerin sık olduğu |
-| Ölçekleme ve dönüşümler (ör. log) | İlgili model notebook'u (özellikle LR) | Her katmanda yalnızca eğitim kısmından | Ortalama, standart sapma vb. |
-| Sınıf dengesizliği | Bütün modeller | `class_weight` (planlandı) | `"balanced"` seçilirse sınıf oranları |
-| Karar eşiği | Bütün modeller | OOF tahminlerinden seçilir, final testte değiştirilmez | Eğitim katmanlarının OOF skorları |
+| One-hot kodlama | Bütün ana modellerin `Pipeline` adımında | 5 kategorik alan, her alan için ayrı 20 kayıt eşiği (§3.8.1) | Kategori listesi, hangi değerlerin nadir olduğu |
+| Dönüşüm ve ölçekleme | Aynı ortak adımda | `returnValue` için işaretli log, `stackDepth` için log1p. Bu iki sütun ve `argsNum` standartlaştırılır. İkili göstergeler korunur. | Sütun ortalamaları ve standart sapmaları |
+| Öznitelik seçimi | Ortak dönüşümden sonra, `Pipeline` içinde | Ramazan MI, Ece L1 kullanır. Her model için seçimsiz sonuç da hesaplanır. | Seçilen sütunlar |
+| Sınıf dengesizliği | Yalnızca eğitim parçasında | Modele göre ağırlıklandırma veya yeniden örnekleme değerlendirilir. Kullanılmıyorsa gerekçesi yazılır. | Eğitim sınıflarının dağılımı |
+| Karar eşiği | Kukla modelde 0,5 sabit. Diğerlerinde CV ile belirlenir. | Her doğrulama katmanının eşiği, o katmanı dışarıda bırakarak seçilir. Final eşiği beş katmanın birleşik eğitim dışı (OOF) tahminlerinden alınır. | F1'i en yüksek yapan eşik |
 
 Bu tablo, model notebook'ları ilerledikçe güncellenecek."""),
     md("""## 6. Özet ve sonraki notebook'lar için kurallar
 **Bu notebook'un ürettikleri:**
 - `data/processed/main.parquet` ve `full.parquet` (depoya girmez; bu notebook yeniden üretir)
 - `results/data_audit.json`, `results/label_conflicts.json`, `results/cv/baseline_dummy.json`
-- `reports/figures/sekil_01` … `sekil_05`
+- `reports/figures/sekil_01` … `sekil_06`
 
 **Ana sayılar:**
 - Ham veri: 1.141.078 kayıt, %15,21 şüpheli.
 - Ana veri: 44.217 satır (14 öznitelik + `sus`); modelin gördüğü 12 sütunda 5.077 farklı girdi.
 - Eğitim kümesi: 35.374 satır, %10,00 şüpheli.
 - Final test kümesi: 8.843 satır (yalnızca satır sayısı). Eğitimde 5 CV katmanı.
-- Temel model CV PR-AUC: 0,09996 ± 0,00005.
+- Kukla model (`most_frequent`) için CV PR-AUC 0,09996 ± 0,00005.
 
 **Model notebook'ları için kurallar:**
-1. **Veri ve katmanlar:** Veri `load_main()` ile, katmanlar `attach_splits()` ile okunur. Katman dosyası değiştirilmez.
-2. **Girdiler:** Ana model girdileri `model_inputs()` ile alınır (12 sütun ya da belgelenmiş bir alt küme). Ek denemeler yalnızca `ablation_inputs()` ile ve yalnızca CV içinde yapılır.
-3. **CV:** `cv_folds()` kullanılır; ön işleme `Pipeline` içinde yapılır ve her katmanda yalnızca eğitim kısmından öğrenilir.
-4. **Final test:** Model notebook'larında kullanılmaz. Final test, `reports/final_test_protokolu.md` dosyasındaki sabitlemeler tamamlandıktan sonra karşılaştırma notebook'unda bir kez çalıştırılır."""),
+1. **Veri ve katmanlar.** `load_verified_splits()` ile grup eşlemesini doğrulayın. `attach_splits()` ile katmanları ekleyin. Ayrımı değiştirmeyin.
+2. **Girdiler.** `model_inputs()` ile aynı 12 girdiyi alın. Tüm dönüştürülmüş sütunları kullanan sürümü, MI veya L1 ile seçilen sütunları kullanan sürümle karşılaştırın. Ek girdi denemelerini `ablation_inputs()` ile yalnızca CV'de yapın.
+3. **CV.** `cv_folds()` yalnızca eğitim satırlarını alır. Her katmanda ortak dönüşümü (§3.8.1) ve varsa öznitelik seçimini yeniden öğrenin. AP, F1, recall ve precision için ortalama ve örnek standart sapmasını raporlayın.
+4. **Final test.** Normal çalıştırmada `FINAL_TEST = False` kalır. `reports/final_test_protokolu.md` kontrollerinden sonra iki üye kendi modellerini tek final turunda değerlendirir. Ekip notebook'u `results/test/ramazan.json` ve `results/test/ecenur.json` ile CV kayıtlarını okur."""),
     code("""print(f"Çalışma süresi: {time.time() - T0:.0f} sn")"""),
 ]
 
