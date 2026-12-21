@@ -18,7 +18,7 @@ import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, OrdinalEncoder, StandardScaler
 
 TARGET = "sus"
 
@@ -39,7 +39,6 @@ FEATURES = RAW_FEATURES + DERIVED_FEATURES  # 14 öznitelik: tekilleştirme ve g
 PROCESS_ID_FEATURES = ["processId", "parentProcessId"]
 MODEL_FEATURES = [c for c in FEATURES if c not in PROCESS_ID_FEATURES]  # 12 ana model girdisi
 
-# Türlerine göre (kodlama kararı 02.12.2026'da kapandı: CLAUDE.md §5.2 ve aşağıdaki ön işleme bölümü).
 # Bu listeler verinin türlerini anlatır; CATEGORICAL_FEATURES süreç numaralarını da içerir (betimleme için).
 NUMERIC_FEATURES = ["argsNum", "returnValue", "stackDepth"]
 CATEGORICAL_FEATURES = ["processId", "parentProcessId", "userId", "mountNamespace",
@@ -123,24 +122,53 @@ def ablation_inputs(df: pd.DataFrame, drop: list[str] = (), add: list[str] = ())
 
 
 # ----------------------------------------------------------------------------------------------------------------
-# Ön işleme (karar 02.12.2026, CLAUDE.md §5.2): nadir kategori eşiği = en az 20 kayıt (MIN_FREQUENCY).
-# Bütün kodlayıcılar Pipeline içinde kullanılır; her CV katmanında YALNIZCA o katmanın eğitim kısmından öğrenir.
-# Eğitimde 20'den az geçen (nadir) değerler tek bir "diğer" koduna/sütununa toplanır. Eğitimde hiç görülmemiş
-# (bilinmeyen) değerler kodlayıcıya göre farklı kodlanır:
-#   LR  (one-hot): o katmanda "infrequent" sütunu varsa ona gider; yoksa o sütunun bütün one-hot değerleri 0 olur.
-#   DT/RF (sıra kodu, yalnızca processName): -1; nadir değerlerin ortak kodundan ayrıdır. Diğer kategorik sütunlar ham
-#        değerle geçer, onlara nadir eşiği uygulanmaz.
-#   HGB : NaN → HGB'nin eksik değer kutusu; nadir değerler tek ortak kategori kodu alır.
-# ----------------------------------------------------------------------------------------------------------------
+# Ana deneyler: Ecenur Ünlü'nün model notebook'undaki on_isleme_kur ile aynı sıra ve dönüşümler.
 MIN_FREQUENCY = 20
+ONEHOT_FEATURES = ["userId", "mountNamespace", "processName", "eventId", "returnSign"]
 
+
+def _signed_log1p(x):
+    """Negatif dönüş kodlarının işaretini korur ve sıfırı sıfıra eşler."""
+    return np.sign(x) * np.log1p(np.abs(x))
+
+
+def _onehot(min_frequency):
+    return OneHotEncoder(handle_unknown="infrequent_if_exist", min_frequency=min_frequency)
+
+
+def make_shared_preprocessor(*, dense: bool = False) -> ColumnTransformer:
+    """Ortak 12 girdiyi modelin Pipeline'ı içinde dönüştürür.
+
+    Her katmanda fit yalnızca eğitim satırlarıyla yapılır. 20'den az görülen
+    değerler ilgili alanın nadir grubuna gider. Yeni bir değer için böyle bir
+    grup yoksa yalnızca o alanın one-hot bloğu sıfır olur.
+    dense=True, HGB ve GaussianNB için aynı değerleri yoğun matris olarak verir.
+    Diğer modellerde ColumnTransformer yoğunluğa göre çıktı biçimini seçer.
+    """
+    def log_scale(func):
+        return Pipeline([
+            ("log", FunctionTransformer(func, feature_names_out="one-to-one")),
+            ("olcek", StandardScaler()),
+        ])
+
+    return ColumnTransformer([
+        ("kategorik", _onehot(MIN_FREQUENCY), ONEHOT_FEATURES),
+        ("returnValue", log_scale(_signed_log1p), ["returnValue"]),
+        ("stackDepth", log_scale(np.log1p), ["stackDepth"]),
+        ("argsNum", StandardScaler(), ["argsNum"]),
+        ("ikili", "passthrough", BINARY_FEATURES),
+    ], remainder="drop", sparse_threshold=0.0 if dense else 0.3)
+
+
+# Önceki ön işleyiciler, eski çalışmaları tekrarlamak ve ek deneyler için korunur.
+# Ana karşılaştırmada tüm modeller yukarıdaki ortak one-hot yöntemini kullanır.
 # Lojistik regresyon: düşük/orta kardinaliteli kategorikler one-hot. Süreç numaraları ana modelde zaten yok; ablation
 # girdisinde bulunsalar bile LR ön işleyicisi onları atar (yüzlerce seyrek one-hot sütunu olurdu). Bu yüzden LR için
 # süreç numaralı bir ablation ayrı bir kodlama kararı gerektirir.
 LINEAR_ONEHOT = ["userId", "mountNamespace", "eventId", "returnSign", "processName"]
 LINEAR_DROPPED = PROCESS_ID_FEATURES
 
-# Ağaçlar (DT, RF): sayısal kimlikler ham değeriyle, processName (metin) sıra koduyla girer. Süreç numaraları ana
+# Sıralı kodlama ek deneyi: sayısal kimlikler ham değeriyle, processName (metin) sıra koduyla girer. Süreç numaraları ana
 # modelde yok; ablation girdisinde varsa ham değerle geçer.
 # UYARI: kimlik numaraları (userId, eventId, mountNamespace; ablation'da süreç numaraları) ve processName sıra
 # kodları gerçek bir büyüklük ya da sıra taşımaz. Ağaç "eventId <= 250" gibi eşiklerle böldüğünde bu YAPAY bir sıralamadır: komşu
@@ -148,18 +176,17 @@ LINEAR_DROPPED = PROCESS_ID_FEATURES
 # sırası anlamlı kabul edilmemelidir (rapor §6.3 ve §9.3).
 TREE_ORDINAL = ["processName"]
 
-# HGB: kategorik sütunlar AÇIKÇA belirtilir ve doğal kategorik bölme kullanılır (yapay sıra yok).
+# HGB ek deneyi: kategorik sütunlar AÇIKÇA belirtilir ve doğal kategorik bölme kullanılır (yapay sıra yok).
 # Süreç numaraları ana modelde yok; ablation girdisinde varsa sayısal geçer (kategori sınırını aşarlar).
 HGB_CATEGORICAL = ["userId", "mountNamespace", "eventId", "returnSign", "processName"]
 HGB_MAX_CATEGORIES = 254  # HGB: max_bins=255 → kategori kodları 0..253 (+ eksik/bilinmeyen için ayrı kutu)
 
 
 def make_linear_preprocessor(min_frequency: int = MIN_FREQUENCY) -> ColumnTransformer:
-    """LR için: one-hot (nadir → 'infrequent' sütunu; bilinmeyen → o sütun varsa ona, yoksa hepsi 0),
+    """Önceki LR deneyi: one-hot (nadir → 'infrequent' sütunu; bilinmeyen → o sütun varsa ona, yoksa hepsi 0),
     sayısallar ölçeklenir, ikililer olduğu gibi."""
     return ColumnTransformer(
-        [("onehot", OneHotEncoder(handle_unknown="infrequent_if_exist", min_frequency=min_frequency,
-                                  sparse_output=True), LINEAR_ONEHOT),
+        [("onehot", _onehot(min_frequency), LINEAR_ONEHOT),
          ("scale", StandardScaler(), NUMERIC_FEATURES),
          ("binary", "passthrough", BINARY_FEATURES)],
         remainder="drop",  # LINEAR_DROPPED bilerek dışarıda
@@ -168,7 +195,7 @@ def make_linear_preprocessor(min_frequency: int = MIN_FREQUENCY) -> ColumnTransf
 
 
 def make_tree_preprocessor(min_frequency: int = MIN_FREQUENCY) -> ColumnTransformer:
-    """DT ve RF için: processName sıra kodu (nadir → tek kod, bilinmeyen → -1), diğerleri ham değer (nadir eşiği yok).
+    """Ek deney için: processName sıra kodu (nadir → tek kod, bilinmeyen → -1), diğerleri ham değer (nadir eşiği yok).
     Sıra kodlarının yapay bir sıralama oluşturduğu modül başındaki uyarıda belgelenmiştir."""
     return ColumnTransformer(
         [("ordinal", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1,
@@ -199,7 +226,7 @@ class CategoryLimitCheck(BaseEstimator, TransformerMixin):
 
 def make_hgb_preprocessor(min_frequency: int = MIN_FREQUENCY,
                           max_categories: int = HGB_MAX_CATEGORIES) -> Pipeline:
-    """HGB için: HGB_CATEGORICAL sütunları 0..k-1 kodlarına çevrilir (nadir → tek kod, bilinmeyen → NaN, HGB'de
+    """Doğal kategorik HGB ek deneyi için: HGB_CATEGORICAL sütunları 0..k-1 kodlarına çevrilir (nadir → tek kod, bilinmeyen → NaN, HGB'de
     'eksik' kutusu); ardından kategori sınırı denetlenir. Çıktı pandas olduğundan HGB'ye
     `categorical_features=HGB_CATEGORICAL` adlarla açıkça verilebilir."""
     encode = ColumnTransformer(

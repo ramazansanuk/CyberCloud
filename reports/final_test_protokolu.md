@@ -1,167 +1,208 @@
-# Final test protokolü — TASLAK
+# CyberCloud final test protokolü
 
-**Durum:** Taslak (12.12.2026). Ekip kararı: dört model de final testte bir kez değerlendirilecek. Bu karar Proje
-Önerisi'nden bir değişiklik ve **hocanın teyidini bekliyor** (bkz. §1). Mevcut kodda final test kümesiyle model
-eğitimi, tahmin ya da skor görülmedi. Ancak ayrımdan önce tüm veride etiket özetleri görüldü (bkz. §7 ve denetim kaydı).
-**Hazırlayan:** Claude Code, Ramazan'ın isteğiyle; Ece ve Ramazan'ın gözden geçirmesi bekleniyor. Codex ile kontrol edilecek.
-**[EKİP KARARI]** ile işaretli maddeler henüz kararlaştırılmadı.
+**Final test kapalı.** Her iki üye de model seçimlerini tamamlayıp §3'teki kontrol listesini birlikte
+gözden geçirdikten sonra test aşamasına geçilecek. Bu protokol güncel değerlendirme ölçütlerine,
+ortak notebook'a ve ekip kararlarına dayanıyor.
 
-"Final test kümesi", birleşik ana veriden `feature_group` bazında ayrılan %20'lik kümedir: 8.843 satır
-(`results/group_splits.parquet`, `set == "test"`, SHA-256 `ac279649…`). Orijinal `labelled_testing_data.csv`
-dosyasıyla aynı şey değildir.
+## 1. Kapsam ve önceki plandan farkı
 
----
+**Hedef**, bir süreç olayının şüpheli olup olmadığını tahmin etmek (`sus = 1`).
+Üç kaynak dosya birleştirildikten sonra 14 öznitelik ve etiket birlikte tekilleştirildi.
+Aynı 14 değere sahip satırlar tek grupta tutuldu. Eğitim için 35.374 satır ve beş ortak katman,
+final test için 8.843 satır ayrıldı. Kaynaktaki `labelled_testing_data.csv` ile bu test kümesi farklıdır.
 
-## 1. Neden bir protokol?
+Öneride yalnızca seçilen modelin testi vardı. 12 Aralık taslağında toplam dört model için
+karşılaştırma notebook'unda test planlanmıştı. Güncel değerlendirme ölçütleri kişi başına en az
+iki temel ve iki topluluk modeli ile en sonda tek test turu istiyor. **Sekiz modelin her biri için
+tek bir ayarı raporlamak ekibin planıdır.** Sekizinin de test edilmesi için ayrıca bir öğretim
+elemanı teyidi kayda geçmedi.
 
-Yönerge final test kümesinin **yalnızca bir kez, en sonda** kullanılmasını ve ayarların eğitim verisinde çapraz
-doğrulamayla seçilmesini istiyor. Test sonucunu gördükten sonra herhangi bir ayar değişirse, test artık bağımsız bir
-ölçüm olmaz. Bu dosya, test kullanılmadan **önce** neyin sabitleneceğini, testin nasıl tek seferde çalıştırılacağını
-ve sonuçların nasıl raporlanacağını yazılı hâle getiriyor.
+| Üye ve notebook | Temel modeller | Topluluk modelleri | Öznitelik seçimi | Final sonuç dosyası |
+|---|---|---|---|---|
+| Ramazan, `RamazanSanuk_…_2` | Karar ağacı (DT), k-NN | Histogram tabanlı gradient boosting (HGB), AdaBoost | Karşılıklı bilgi (MI) | `results/test/ramazan.json` |
+| Ecenur, `EcenurUnlu_…_1` | Lojistik regresyon (LR), GaussianNB | Random Forest (RF), Extra Trees (ET) | L1 | `results/test/ecenur.json` |
 
-**Öneriden değişiklik.** Proje Önerisi şöyle diyordu: test kümesi yalnızca seçilen model için en sonda bir kez kullanılır.
-Ekip (12.12.2026) dört modelin de aynı tek seferlik değerlendirmede raporlanmasını istiyor. Yönerge bunu yasaklamıyor;
-şablonun §9.1 açıklaması ise yalnızca seçilen modelin test sonucunu anıyor.
-- **Hoca onaylarsa:** dört model ve temel model aynı tek çalıştırmada değerlendirilir (§5).
-- **Hoca onaylamazsa:** yalnızca seçilen model değerlendirilir. Diğer modeller CV sonuçlarıyla raporlanır. Protokolün
-  geri kalanı değişmez.
+Kukla model `DummyClassifier(strategy="most_frequent")` ortak referanstır. İki üyenin tablolarında da
+yer alır. Ekip tablosunda sonuçların uyuştuğu kontrol edilip tek kez gösterilir.
 
-**Hocaya sorulacak soru (taslak):** "Model seçimini eğitimdeki çapraz doğrulamayla, test kümesine bakmadan yapıp
-sabitledikten sonra, final test kümesinde seçilen modelin yanında diğer üç modeli ve temel modeli de aynı tek
-değerlendirmede raporlamamız uygun mu? Seçim test sonuçlarına göre değişmeyecek."
+## 2. Yalnızca eğitim verisinde karar verme
 
----
+### 2.1 Karşılaştırılacak girdiler
 
-## 2. Model seçimi (testten önce, yalnızca CV ile)
+Her ana model `model_inputs()` ile aynı 12 girdi sütununu alır. `processId` ve `parentProcessId`
+grup tanımında kalır. `evil`, `hostName`, `timestamp` ve yardımcı sütunlar ana modele girmez.
+Ortak dönüşüm için `src/features.py` içindeki `make_shared_preprocessor()` veya aynı değerleri üreten
+eşdeğer adımlar kullanılır. Beş kategorik alana one-hot kodlama uygulanır. Bir alanın eğitim parçasında
+20'den az görülen değerleri birlikte kodlanır. Doğrulamada ilk kez görülen bir değer o alanın nadir grubuna atanır.
+Böyle bir grup yoksa ilgili alanın bütün göstergeleri sıfır olur. Sayısal dönüşümler ortak notebook §3.8.1'dedir.
 
-- **Birincil ölçüt:** 5 katmanlı CV'de PR-AUC (Average Precision) ortalaması. Bütün modeller aynı katmanları kullanır.
-- **"Daha iyi" kuralı (CLAUDE.md §4):** Bir model diğerinden ancak ortalama farkı standart sapmadan büyükse "daha iyi"
-  sayılır.
-- **Eşitlik durumu: [EKİP KARARI].** Öneri: en iyi modelin ortalamasından bir standart sapma içinde kalan modeller
-  arasında daha basit olan seçilir (LR < DT < RF < HGB). Alternatif: eşitlikte F1 ortalaması belirleyici olur.
-- **Başarı ölçütü (önerideki §3.6, değişmedi):** PR-AUC temel modelin (CV'de 0,09996 ± 0,00005) açıkça üzerinde, şüpheli
-  sınıfta F1 ≥ 0,80. Ölçüt seçimi etkilemez; seçilen modelin ölçütü geçip geçmediği raporlanır.
-- **Seçim kaydı:** Seçilen model ve gerekçesi, test çalıştırılmadan önce `results/model_selection.json` dosyasına ve
-  karşılaştırma notebook'una yazılır ve commit edilir.
+Her algoritmanın iki sürümü aynı katmanlarda karşılaştırılır. Birinde 12 girdinin dönüşümünden çıkan tüm
+sütunlar kullanılır. Diğerinde bu sütunlar arasından üyenin yöntemiyle seçim yapılır. Her eğitim
+parçasında dönüşüm ve seçici yeniden öğrenilir. EDA'daki MI sıralaması sabit bir seçim listesi olamaz.
+Sütun sayısı ile temsil edilen özgün girdi sayısı ayrı yazılır. Bu iki seçenek arasındaki tercih
+ve gerekçesi modelin CV kaydına girer. Teste yalnızca tercih edilen sürüm gider.
 
----
+Sınıf ağırlıkları veya yeniden örnekleme kullanılıyorsa sadece ilgili eğitim parçasından hesaplanır.
+Doğrulama ve testin sınıf dağılımı korunur. Doğrudan `class_weight` almayan k-NN ve AdaBoost için
+uygulanan yöntemi veya neden müdahale edilmediğini model sahibi açıklar.
 
-## 3. Testten önce sabitlenecekler (kontrol listesi)
+**Ramazan'ın uygulaması.** Her eğitim parçasında MI, ortak dönüşümden sonra 50 sütun seçer.
+MI sürümünün ortalama AP'si tüm sütunlu sürümün ortalamasından en fazla tüm sütunlu sürümün
+bir standart sapması kadar düşükse MI tercih edilir. Bu kural adaylar arasındaki §2.3'ten ayrıdır.
 
-Her model için (LR, DT, RF, HGB) ve temel model için:
+Karar ağacı ve HGB sınıf ağırlıklarını her eğitim parçasında dengeler. AdaBoost, başlangıçta
+her sınıfa eşit toplam ağırlık verir. Ana k-NN komşulukları korur ve alarm eşiğini iç doğrulamada
+seçer. Bu eşik ayarı sınıf sayılarını dengelemez. Ek kontrolde k-NN'in Pipeline içindeki son
+adımı, her uyumda normal sınıftan şüpheli sayısı kadar kayıt seçer. Bu sonuç yalnızca model
+notebook'undaki Tablo 35'e girer. Doğrulama satırları korunur.
 
-| # | Madde | Nereden gelir | Durum |
-|---|---|---|---|
-| 1 | Girdi sütunları: `MODEL_FEATURES` (12) ya da belgelenmiş bir alt kümesi; `model_inputs()` ile | Ortak kural; model notebook'u | ☐ |
-| 2 | Ön işleme `Pipeline`'ı (kodlama, ölçekleme, dönüşüm; nadir eşiği 20) | Model sahibinin notebook'u | ☐ |
-| 3 | Hiperparametreler (CV ile seçilmiş; arama aralıkları ve seçilen değerler kayıtlı) | Model sahibinin notebook'u | ☐ |
-| 4 | Sınıf dengesizliği ayarı (`class_weight`) | Model sahibinin notebook'u | ☐ |
-| 5 | Karar eşiği: OOF tahminlerinden seçilmiş tek bir sayı. Seçim kuralı **[EKİP KARARI]**: öneri, F1'i en büyük yapan eşik (`select_threshold`) | Model sahibinin notebook'u | ☐ |
-| 6 | Son eğitim: seçilen ayarlarla **bütün eğitim kümesinde** (35.374 satır) yeniden eğitim; `random_state = 42` | Ortak kural | ☐ |
-| 7 | Metrikler: PR-AUC (birincil), F1, recall, precision, accuracy; karışıklık matrisi | CLAUDE.md §3.5 | ☐ |
-| 8 | Kırılımlar (§4) | Bu protokol | ☐ |
-| 9 | Belirsizlik gösterimi (§4) **[EKİP KARARI]** | Bu protokol | ☐ |
-| 10 | Paket sürümleri `requirements.txt` ile aynı; Python 3.13 | Ortak kural | ☐ |
-| 11 | Kodun commit kimliği (hash) not edildi; çalışma dizini temiz | Bu protokol | ☐ |
+### 2.2 Eşik ve ölçütler
 
-Ek denemeler testten önce CV'de tamamlanır ve **teste girmez**:
-- `hostName` / `timestamp` ablation'ı
-- `processName` ekli ve eksik
-- süreç numaralı ablation
-- DT'de one-hot ile sıra kodu karşılaştırması
-- duyarlılık analizi (tekilleştirilmiş ve tekrarlı eğitim)
+- **PR-AUC** için `average_precision_score` (AP) kullanılır. Şüpheli kayıtlar az olduğu için
+  alarmları sıralama başarısı birincil ölçüttür. AP, karar eşiği uygulanmadan hesaplanır.
+- **F1, recall ve precision** şüpheli sınıf için hesaplanır. Skor eşiğe eşit veya büyükse tahmin 1'dir.
+  Tanımsız oranlarda `zero_division=0` kullanılır. Accuracy yardımcı bilgidir.
+- Beş katmanın puanları eşit ağırlıkla ortalanır. Standart sapma (SS) için `ddof=1` kullanılır.
+  Tüm tahminleri birleştirerek alınan tek F1, katman F1'lerinin ortalamasının yerine geçmez.
+- **CV'de seçilen eşik.** Her turda dışarıda bırakılan doğrulama katmanı eşik aramasına girmez.
+  Kalan dört katmandan sırayla üçünde öğrenip birinde tahmin yaparak eğitim dışı (OOF) skorları
+  üretilir. Bu skorlarda F1'i en yüksek yapan eşik dışarıdaki katmana uygulanır.
+- **Final eşiği.** Seçilen ayarlarla beş katmanın eğitim dışı skorları birleştirilir.
+  `select_threshold()` en yüksek F1'i veren eşiği bulur. Eşitlikte ilk, yani en küçük eşik seçilir.
+  Bu eşik JSON'a kaydedilir. Kukla modelde eşik daima 0,5'tir.
 
----
+Ayar ve öznitelik tercihleri aynı beş katmanda karşılaştırıldığı için CV puanları iyimser olabilir.
+Eşiği içeride seçmek bütün model aramasını iç içe çapraz doğrulamaya dönüştürmez.
 
-## 4. Kırılımlar ve belirsizlik (önceden kayıt)
+### 2.3 Model seçimi
 
-Testte yalnızca aşağıdaki kırılımlar raporlanır; sonradan yeni kırılım eklenirse "sonradan eklenen, keşif amaçlı" diye
-ayrıca işaretlenir.
+**Karar sırası** ortalama AP → iç doğrulamada seçilen eşiklerde ortalama F1 → sadelik → RF ile ET için eğitim süresi.
+Her üyenin dört modeli ve ekibin sekiz modeli ayrı ayrı değerlendirilir. Kukla model yalnızca referanstır.
+Hesaplar yuvarlanmamış değerlerle yapılır. Tek aday kalınca seçim biter.
 
-1. **Bütün test kümesi**, ağırlıksız: her (14 öznitelik, `sus`) birleşimi bir satır (birincil sonuç).
-2. **Eğitimde aynı girdili eşi olan ve olmayan test satırları.** Gruplar 14 sütunla tanımlandı; modeller ise 12 sütun
-   kullanıyor. Bu yüzden bir test satırının 12 sütunluk girdisi eğitimde birebir görülmüş olabilir. CV'de bu oran her
-   katmanda ≈ %91 (ortak hazırlık notebook'u §2.5, etiketsiz sayım); test tarafındaki oran test anına kadar hesaplanmaz. İki alt kümenin
-   satır sayısı, pozitif oranı ve metrikleri ayrı verilir. Aynı ayrım CV'de de raporlanır (CLAUDE.md §7, madde 7).
-3. **`n_events` ağırlıklı sonuç: [EKİP KARARI].** Ham sıklık dağılımına göre ikincil bir bakış. Pozitif oranı farklı
-   olduğu için ayrı satırda, kendi "beceri yok" referansıyla verilir.
-4. **Hata analizi** (yalnızca seçilen model): kaçırılan şüpheliler ve yanlış alarmlar hangi `processName`, `eventName`,
-   `userId` gruplarında? Bu analiz betimseldir; sonucuna göre model ya da eşik değişmez.
+1. En yüksek ortalama AP'den o modelin beş katmandaki AP değerlerinin bir örnek standart
+   sapmasını (SS) çıkar. Sınıra eşit veya üzerinde kalan adayları tut.
+2. Kalan adaylarda aynı hesabı seçilen eşiklerdeki F1 ile tekrarla. Burada F1 liderinin SS'si kullanılır.
+3. Birden fazla aday kalırsa ekipçe belirlenen sırada en soldaki düzeyi seç.
 
-Her tabloda değerlendirme kümesinin satır sayısı ve pozitif oranı (PR-AUC'nin "beceri yok" referansı) birlikte verilir.
+   `LR < NB < DT < k-NN < RF = ET < AdaBoost < HGB`
 
-**Belirsizlik: [EKİP KARARI].**
-- **Seçenek A (öneri):** Nokta tahminine ek olarak, `feature_group` bazında yeniden örnekleme ile %95 bootstrap
-  aralığı (1.000 tekrar, `random_state = 42`). Modeller arası fark için test üzerinde anlamlılık iddiası yapılmaz.
-- **Seçenek B:** Yalnızca nokta tahminleri, betimsel olarak. Belirsizlik CV'deki standart sapmayla anlatılır.
+4. RF ile ET aynı düzeyde kaldığında, aynı bilgisayarda aynı beş dış katmanda ölçülen
+   ortalama eğitim süresi kısa olanı seç. Başka makinelerdeki süreleri birbirine karıştırma.
+   Süreler de eşitse iki modeli birlikte raporla. Ölçüm eksikse veya model ayarları
+   değişmişse eski süreyle seçim yapma.
 
----
+Birinci veya ikinci adımda aynı en yüksek ortalamaya sahip modellerin SS'leri farklıysa
+hesap durur. Ekip hangi sınırı kullanacağını kararlaştırmadan otomatik tercih yapılmaz.
+Bir SS sınırı pratik bir tercih kuralıdır. İstatistiksel anlamlılık göstermez.
 
-## 5. Tek seferlik çalıştırma prosedürü
+**Kararın geçmişi.** İlk taslakta `LR < DT < RF < HGB` önerilmişti. F1 adımı, sekiz modelin
+sadelik sırası ve RF ile ET için süre kuralı, bazı ÇD sonuçları görüldükten sonra ve final
+testi açılmadan önce kararlaştırıldı. Sadelik sırası bu projenin tercihidir.
 
-1. §3'teki kontrol listesi tamamlanır; seçim kaydı (§2) ve dondurulmuş ayarlar commit edilir. Commit kimliği not edilir.
-2. Final test, karşılaştırma notebook'unda (`EcenurUnlu_25040301008_CyberCloud_FET445_2`) **tek bir bölümde**
-   çalıştırılır:
-   - veri `load_main()`, katmanlar `attach_splits()` ile okunur; katman dosyasının SHA-256 değeri yazdırılır;
-   - her model, dondurulmuş `Pipeline` ile bütün eğitim kümesinde eğitilir;
-   - test kümesinde skorlar üretilir ve dondurulmuş eşikle tahmine çevrilir;
-   - §4'teki metrikler ve kırılımlar hesaplanır.
-3. Çıktılar `results/test/final_test.json` dosyasına yazılır. Dosyada şunlar bulunur:
-   - commit kimliği
-   - tarih
-   - katman dosyasının SHA-256 değeri
-   - paket sürümleri
-   - modellerin ayarları ve eşikleri
-   - bütün metrikler
-4. Test sonucu görüldükten sonra hiçbir ayar, eşik, öznitelik ya da model seçimi değiştirilmez.
-5. **Kod hatası istisnası:** Sonuçlar bir *kod hatası* (yanlış sütun, yanlış eşik değişkeni gibi) yüzünden geçersizse
-   hata düzeltilir ve test yeniden çalıştırılır. İki sonuç da, hatanın açıklamasıyla birlikte raporlanır.
-   Performansı beğenmemek kod hatası sayılmaz.
-6. Model notebook'ları (LR/RF ve DT/HGB) final test kümesini hiç kullanmaz.
+**Uygulama.** AP sınırı 0,92758 ile HGB, LR, RF ve ET kaldı. F1 sınırı 0,90459 ile LR elendi.
+Sadelik adımında RF ve ET kaldı. Aynı bilgisayarda beş turdaki ortalama süre ± örnek SS
+RF için 2,486 ± 0,423 sn, ET için 2,275 ± 0,325 sn oldu. Ekip ET'yi seçti.
+Ramazan'ın bireysel tercihi HGB, Ecenur'unki ET. Bu seçimler test verisine dayanmıyor.
 
----
+[Ölçüm kaydı](../results/rf_et_timing.json) ön işleme, L1 seçimi, modelin kurulması ve
+eğitimini kapsar. Ölçüm, `clone` çağrısı ve satır seçimiyle başlar, `fit` sonunda biter.
+Tahmin, eşik araması ve ayar taraması süreye girmez. Her katmanda bir ölçüm var.
+Önce RF, sonra ET çalıştırıldı. Bu nedenle süre farkı makine yüküne ve çalışma sırasına duyarlıdır.
+[Seçim kaydı](../results/team_cv_selection.json) her adımda hangi adayların kaldığını gösterir.
 
-## 6. Raporlama planı
+Bu kural farklı algoritmalar arasında tercih içindir. Aynı algoritmanın seçimsiz ve seçimli
+sürümlerinin karşılaştırması §2.1'de ayrı kaydedilir. Önerideki başarı hedefi kukla modelin AP'sini
+açıkça aşmak ve şüpheli sınıfta F1 ≥ 0,80 elde etmektir. Hedef sonuçları yorumlamak için kullanılır.
 
-| Tablo | İçerik | Not |
-|---|---|---|
-| **Tablo 9.1** (şablondaki gibi) | Temel model ve dört model: CV ortalama ± std (PR-AUC, F1, recall); test sütunu yalnızca **seçilen modelde** dolu | Şablonun §9.1 açıklamasına uyar |
-| **Tablo 9.2** (hoca onaylarsa) | Dört model ve temel model: final test metrikleri, §4'teki kırılımlar | Başlıkta "model seçimi bu tablodan önce, CV ile yapıldı; seçim değişmedi" yazar |
-| Karışıklık matrisi | Seçilen model, dondurulmuş eşikte | — |
-| Hata analizi | Seçilen model (§4.4) | Betimsel |
-| Ablation ve kodlama karşılaştırması | Yalnızca CV | Test sütunu yok |
+## 3. Test açılmadan önce ortak kontrol
 
-Tablo 9.2'de bir model seçilen modelden daha yüksek çıkarsa bu olduğu gibi raporlanır. Seçim değişmez; fark
-tartışma bölümünde (§10) yorumlanır.
+- [ ] İki notebook'ta da `FINAL_TEST = False`. Sekiz modelin CV kayıtları ve kukla model hazır.
+- [ ] `results/group_splits.parquet` SHA-256 değeri `ac279649ceda185d04496245cee9112033a85d0c9223f8d6fbd0d1098921ac0f`.
+      `load_verified_splits()` grup eşlemesini doğruladı. Üyeler aynı veri ve katmanları kullanıyor.
+- [ ] Python 3.13, `requirements.txt`, ilgili rastgelelik tohumları (42) ve kod sürümü kaydedildi.
+- [ ] İki üye de §2.3'ü ve §8'deki açık noktaları final test sonuçlarını görmeden önce karara bağladı.
+- [ ] Her model için 12 girdi, dönüşümler, seçim yöntemi ve ayarları, dengesizlik işlemi, arama
+      aralıkları, son ayarlar ve eşik kayıtlı. Üye tercihleri ve ekip tercihi CV ile gerekçelendirildi.
+- [ ] Dondurulan ayarlar ve tercih gerekçeleri sürüm geçmişinde izlenebilir. İki üye hazır olduğunu
+      doğruladı. Birinin sonuçları diğerinin ayarları tamamlanmadan görülmeyecek.
+- [ ] JSON okuma, yanlış yapılandırmayı reddetme ve mevcut sonucu tekrar kullanma davranışı
+      test verisine ihtiyaç duymadan kontrol edildi.
 
----
+## 4. Önceden belirlenen değerlendirmeler
 
-## 7. Korunan sınırlılıklar
+### 4.1 Tüm satırlar
 
-Final test sonucu **"kararlardan tamamen bağımsız bir doğrulama" olarak sunulmaz.** Nedenleri
-(`reports/test_bagimsizligi_denetimi.md`):
-- Tekilleştirme politikası ve grup bazlı ayrım, tüm verinin (test grupları dahil) etiket özetleri görüldükten sonra seçildi.
-- Ece'nin ön denemesinde bugünkü final test satırlarının %79,8'i eğitim ve CV tarafındaydı. Süreç numaralarını
-  çıkarma kararı, LR ön işlemesi, ayar aralıkları ve eşik fikirleri orada düşünüldü. Ortak katmanlarda yeniden
-  çalıştırmak bu etkiyi geri almaz.
-- Şüphelilerin neredeyse tamamı tek saldırıya uğramış sunucudan geliyor. Test skoru başka sunuculara ve saldırılara
-  genellemeyi ölçmez.
-- Etiketleme kuralı: harici kullanıcı trafiği tanım gereği şüpheli sayılmış; `userId` sinyalinin bir kısmı etiket
-  tanımından gelebilir.
-- Grup ayrımı 14 sütunla yapıldı, modeller 12 sütun görüyor: aynı model girdisi eğitimde ve testte birlikte
-  bulunabilir. Test skoru bu yüzden görülmemiş girdilere genellemeyi tek başına ölçmez (kırılım §4.2).
+Her tekilleştirilmiş satır bir oy alır. Dört ölçüt, satır sayısı, pozitif oranı, eğitim süresi ve
+karışıklık matrisi verilir. Sabit skorlu bir tahminin AP'si, değerlendirdiği kümenin pozitif oranıdır.
 
-Raporda doğru ifade: "Mevcut kodda testle eğitim ya da performans değerlendirmesi görülmedi; kararlar üzerindeki tüm
-etkiler kesin doğrulanamıyor."
+### 4.2 Eğitimde görülen ve görülmeyen girdiler
 
----
+Kodlama ve seçimden **önceki 12 girdinin tamamı** ilgili eğitim parçasındaki bir satırla birebir
+eşleşiyorsa girdi görülmüş sayılır. Etiket ve süreç numaraları bu kontrolde kullanılmaz.
+CV'de her doğrulama katmanı kalan dört katmanla, finalde test satırları 35.374 eğitim satırıyla
+karşılaştırılır. Böylece farklı seçiciler aynı kayıtlar üzerinden incelenebilir.
 
-## 8. Açık maddeler
+Her alt kümede satır sayısı ve pozitif oranıyla birlikte ölçütleri verin. CV'de doğrulama
+satırlarının yaklaşık %91'inin eğitimde eşi var. İki alt kümenin şüpheli oranı değişebildiğinden
+AP farkı tek başına ezberin kanıtı sayılamaz. Final test kırılımı test turuna kadar hesaplanmaz.
 
-- [ ] Hocanın teyidi: dört model testte mi, yalnızca seçilen model mi? (§1)
-- [ ] Eşitlik durumunda seçim kuralı (§2)
-- [ ] Eşik seçim kuralı (§3, madde 5)
-- [ ] `n_events` ağırlıklı sonuç raporlanacak mı? (§4.3)
-- [ ] Belirsizlik: bootstrap aralığı mı, yalnızca betimsel mi? (§4)
-- [ ] Ece ve Ramazan'ın bu taslağı onaylaması; onaydan sonra dosya commit edilir ve test öncesinde değiştirilmez
-  (değişiklik gerekirse tarihli bir ek olarak yazılır).
+### 4.3 Ek incelemeler
+
+DT'de sıralı kodlama, süreç numaraları, öznitelik çıkarma, sunucu ve zaman ekleme denemeleri
+ile tekrarlı eğitim duyarlılığı yalnızca eğitimdeki CV ile sınırlıdır. Hata örnekleri ve öznitelik
+önemi öncelikle eğitim dışı CV tahminleriyle incelenir. Yeni bir test turu açılmaz.
+
+## 5. Tek final turu
+
+1. Her iki üyenin seçimleri sabitlendikten sonra her üye yalnızca kendi model notebook'unda
+   final bölümünü bir kez etkinleştirir. Normal çalıştırmada `FINAL_TEST = False` kalır.
+2. Sonuç dosyası varsa önce yapılandırmayı karşılaştır. Aynıysa kaydı oku. Farklıysa dur,
+   dosyayı koru ve uyuşmazlığı incele. Dosyanın bulunmaması otomatik test izni vermez.
+3. İlk yetkili çalıştırmada her seçili yapılandırmayı tüm eğitim kümesine uydur.
+   Test skorlarını bir kez üret. Aynı skorlarla dondurulmuş eşik, karışıklık matrisi ve §4
+   kırılımlarını hesapla. Sonucu §1'deki üye dosyasına kaydet.
+4. Sonuçları gördükten sonra model, veri, eşik, ayar veya tercih değişmez. Hata ya da yarıda kalan
+   işlem olursa kayıtları koru ve durumu belgele. Otomatik tekrar çalıştırma yapma.
+5. `EcenurUnlu_…_2` sadece JSON okur. Eğitim, tahmin, eşik seçimi veya yeniden test yapmaz.
+   Eksik kaydı açıkça gösterir. Eksik bir ölçütü sıfırla doldurmaz.
+
+## 6. Sonuçların okunması ve raporlanması
+
+| Kaynak | Kullanılacak bilgi |
+|---|---|
+| `results/cv/baseline_dummy.json` | `mean` ve `std`, sabit eşik 0,5 |
+| `results/cv/<model>.json` | AP için `mean.pr_auc` ve `std.pr_auc`. Seçilen eşikte F1, recall, precision için `mean_selected_threshold` ile `std_selected_threshold` |
+| Aynı modelin ayrıntıları | `per_fold`, `per_fold_selected_threshold`, `threshold`, `threshold_rule`, ham 12 sütun `features`, seçim bilgisi `params.feature_selection` |
+| `results/rf_et_timing.json` | `models.rf` ve `models.et` içinde beş süre, `mean_fit_seconds` ve `std_fit_seconds`. RF ve ET süreleri ortak tabloda bu kaynaktan alınır. |
+| `results/team_cv_selection.json` | `individual` ve `team` içinde `selected_model` ve `steps`. |
+| `results/test/ramazan.json` ve `results/test/ecenur.json` | Üye başına `tarih`, `yapilandirma`, `test_satir`, `test_pozitif_orani`, `gorulmus_orani` ve `modeller` |
+
+Seçim bilgisinde yöntem, ilgili ayarlar, `selected_columns` ve `represented_features` bulunur.
+Seçilen sütun adları tüm eğitimdeki son uyumu gösterir. CV sırasında her katmanın listesi değişebilir.
+Final yapılandırması veri ve ayrım izlerini (`veri_sha256`, `ayrim_sha256`), `pipeline`, `ayarlar`,
+seçici ayarlarını, `son_modeller` ve `esikler` alanlarını kapsar. Üyelerin veri ve ayrım izleri uyuşmalıdır.
+Her modelde `esik`, `egitim_suresi_sn`, `tum`, `gorulmus`, `gorulmemis` ve `karisiklik_matrisi` beklenir.
+Bunlar hedef dosya düzenidir. Bu belge bir testin çalıştırıldığını göstermez.
+
+Her üyenin son tablosu model, kullanılan alt küme ve sütun sayısı, CV ortalama ± SS, final sonuçları ve
+eğitim süresini gösterir. Her ölçütte en iyi değeri vurgulayın. Kukla modele göre kazanımı ve eğitim ile
+CV farkını 3–4 cümlede yorumlayın. Ekip tablosunda üye ve seçim yöntemini de belirtin. Testte başka bir
+model öne çıkarsa sonucu olduğu gibi verin ve CV'ye dayalı tercihi koruyun.
+
+## 7. Yöntemin sınırları
+
+Ayrımdan önce tüm verinin etiket özetleri görüldü. Ece'nin eski ayrımında bugünkü 8.843 test satırının
+7.057'si (%79,8) eğitim tarafındaydı. Ortak katmanlarda çalışmak o ön denemenin kararlar üzerindeki
+olası etkisini geri almaz. Ayrıca şüpheliler tek bir sunucuda yoğunlaşıyor ve kullanıcı kimliği
+etiketleme kuralını yansıtabilir. Sonuçlar yeni sunuculara veya farklı saldırılara genellemeyi
+tek başına göstermez. Ayrıntılar [denetim kaydında](test_bagimsizligi_denetimi.md).
+
+## 8. Ekipçe netleştirilecekler
+
+- Aynı en yüksek ortalamada farklı SS değerleri çıkarsa kullanılacak sınır (§2.3).
+  Mevcut sonuçlarda bu durum oluşmadı.
+- İki üyenin seçimli sürüm ile 12 girdili referans arasında kullandığı kuralların karşılaştırılması (§2.1).
+- İki üyenin JSON kayıtlarında alt küme büyüklükleri, pozitif oranlar ve sürelerin aynı biçimde bulunması.
+- Önceki taslaktaki `n_events` ağırlıklı ek gösterim ve grup bazlı bootstrap aralığı konusunda karar.
+  Şimdiki ana tablo ağırlıksızdır. Bu ekler sonuçlar görüldükten sonra kararlaştırılmaz.

@@ -1,9 +1,10 @@
-# CLAUDE.md — CyberCloud · FET445 Veri Madenciliği Final Projesi
+# CyberCloud · FET445 proje kararları ve gerekçeleri
 
-Bu dosya projenin tek doğruluk kaynağıdır. Kararlar, Ece'nin hazırladığı ve teslim edilen **Proje Önerisi**ne
-(`CyberCloud_FET445_ProjectOutline`) dayanır. Daha önce hazırlanan alternatif taslak
-(`Veri_Madenciligi_Final_Projesi_BETH.docx`: Decision Tree + Random Forest, "Senaryo A/B") **iptal edilmiştir,
-kullanma.** Yalnızca aşağıda "doğrulanmış" diye işaretlenen sayı ve kaynaklar o çalışmadan alınmıştır.
+Güncel ders ölçütleri
+`FET445_Final_Projesi_Degerlendirme_Olcutleri_TR.pdf` belgesinde, deneylerin uygulama planı
+[final test protokolünde](reports/final_test_protokolu.md) yer alır.
+Teslim edilen öneri `CyberCloud_FET445_ProjectOutline` başlangıç planıdır.
+Önceki `Veri_Madenciligi_Final_Projesi_BETH.docx` taslağı kullanılmıyor.
 
 ---
 
@@ -44,7 +45,8 @@ Kaynak: Highnam vd. 2021 (CAMLIS, Tablo 2 ve 6) + Kaggle sayfası. Satır sayıl
 - Test dosyası, saldırıya uğramış **tek bir sunucudan** gelir. Şüpheli kayıtların %98,8'i bu sunucudadır.
 - `evil = 1` olan her kayıt aynı zamanda `sus = 1`'dir (sus = 0 ve evil = 1 kombinasyonu yoktur).
 - Hedef: `sus` (1 = şüpheli, pozitif sınıf). Birleşik veride oran ≈ %15,2 → çoğunluk sınıfı ≈ %84,8.
-- PR-AUC'nin "beceri yok" referansı, pozitif oranına eşittir: ≈ 0,15.
+- Sabit skorlu tahminin AP değeri ilgili kümenin pozitif oranıdır. Ham veride yaklaşık 0,15,
+  ana verinin eğitim katmanlarında yaklaşık 0,10.
 
 **16 sütun (dosya sırası):** `timestamp, processId, threadId, parentProcessId, userId, mountNamespace, processName,
 hostName, eventId, eventName, stackAddresses, argsNum, returnValue, args, sus, evil`
@@ -61,7 +63,7 @@ GitHub 100 MB üstü dosyaları reddeder; README'de indirme talimatı yeterlidir
 
 ---
 
-## 3. Kesinleşmiş kararlar (Proje Önerisi)
+## 3. Öneriden güncel uygulamaya
 
 ### 3.1 Öznitelikler: 14 ham + 6 türetilmiş
 | Tür | Sayı | Sütunlar |
@@ -87,39 +89,43 @@ satırlar için ayrıca raporlanır; sınırlılık (rapor §8.1, §10.2). Ayrı
 - **evil: hiçbir zaman kullanılmaz.** Doğrudan sızıntıdır; evil = 1 olan her kayıt sus = 1'dir.
 - **threadId** (rastgele kimlik) ve **args** (yapılandırılmamış liste) kullanılmaz. stackAddresses yalnızca stackDepth türetmek için kullanılır.
 - **hostName ve timestamp ana modele girmez.** Sunucu kimliği taşırlar: şüphelilerin %98,8'i tek sunucudan (testing
-  dosyası) gelir. Bu iki sütun yalnızca **ek deneme (ablation)** olarak raporlanır.
+  dosyası) gelir. Bu iki sütun ancak tasarımı netleşirse CV'de ek deneme olarak kullanılır.
   ⚠ Öneri metnindeki "yalnızca hostName ile F1 ≈ 0,95 (precision ≈ 0,907, recall ≈ 0,988)" sayısının kaynağı
   **belirsiz**; doğrulanmış bulgu olarak **kullanılmaz** (bkz. `reports/test_bagimsizligi_denetimi.md`).
 - **processName** eklenip çıkarılarak denenir (ablation).
 - **processId / parentProcessId** ana modele girmez (§3.1 kararı); yalnızca ablation (`ablation_inputs(add=PROCESS_ID_FEATURES)`).
 
 ### 3.3 Modeller ve sorumlular
-| Model | sklearn | Neden | Sorumlu |
-|---|---|---|---|
-| Temel model | `DummyClassifier(strategy="prior")` (ekip kararı 12.12.2026; önceki `most_frequent` ile skorlar aynı) | Referans noktası | Ortak |
-| Lojistik regresyon | `LogisticRegression` | Doğrusal, hızlı, yorumlanabilir | **Ece** |
-| Karar ağacı | `DecisionTreeClassifier` | Okunabilir kurallar | **Ramazan** |
-| Random forest | `RandomForestClassifier` | Doğrusal olmayan ilişkiler; öznitelik önemi | **Ece** |
-| Gradient boosting | `HistGradientBoostingClassifier` | Tablo verisinde genelde en güçlü; hızlı | **Ramazan** |
 
-Ortak işler: veri hazırlığı ve EDA. Yönerge, sınıflandırmada **k-NN, lojistik regresyon ve karar ağacından en az
-ikisinin** karşılaştırılmasını ister. LR ve DT bu şartı karşılar; RF ve HGB ek modellerdir. **LR ya da DT'yi çıkarma.**
+| Üye | İki temel model | İki topluluk modeli | Öznitelik seçimi |
+|---|---|---|---|
+| Ramazan | `DecisionTreeClassifier` (DT), `KNeighborsClassifier` (k-NN) | `HistGradientBoostingClassifier` (HGB), `AdaBoostClassifier` | Karşılıklı bilgi (MI) |
+| Ecenur | `LogisticRegression` (LR), `GaussianNB` | `RandomForestClassifier` (RF), `ExtraTreesClassifier` (ET) | L1 |
+
+Her üye ayrıca `DummyClassifier(strategy="most_frequent")` referansını gösterir.
+Ortak notebook §4'teki beş katman ve 0,5 eşiği kullanılır. Daha önceki `prior` stratejisi
+farklı olasılık üretmesine rağmen bu veride aynı sınıfı tahmin etti.
+Her modelin tüm girdilerle ve seçimle elde edilen CV sonuçları birlikte gösterilir.
 
 ### 3.4 Veri hazırlığı
 - Üç CSV birleştirilir (kaynak dosya sütunu eklenir). Gerekçe: şüpheli olaylar neredeyse yalnızca test dosyasındadır.
-- Yinelenen kayıtlar **ayrımdan önce** tekilleştirilir. **Karar (02.12.2026, Ramazan):** ana veri = 14 model
+- Yinelenen kayıtlar **ayrımdan önce** tekilleştirilir. **Karar (02.12.2026, Ramazan):** ana veri = 14 gruplama
   özniteliği + `sus` birleşimine göre tekilleştirme; etiketi çelişen gruplarda iki etiket de korunur (keyfi seçim yok);
   tekilleştirilmemiş veri (`full.parquet`) duyarlılık analizi için saklanır. Sayılar: §7 ve `results/data_audit.json`.
 - İkili öznitelikler makaledeki eşlemelerle türetilir (§3.1).
-- Sık kategoriler one-hot kodlanır (nadir olanlar "diğer" grubuna toplanır); sayısal öznitelikler ölçeklenir.
-  **Karar (12.12.2026, Ece onayladı):** modele özel ön işleme (kodlama, ölçekleme, dönüşüm) ortak değildir; model
-  sahiplerinin notebook'larında yapılır. Ortak olanlar: veri hazırlığı, tekilleştirme, katmanlar ve nadir eşiği
-  (`MIN_FREQUENCY = 20`). `src/features.py` içindeki kodlayıcılar kullanılabilir.
-- Dengesizlik için `class_weight` kullanılır.
-- **Veriden öğrenilen her adım** (kodlama, ölçekleme, atama) bir `Pipeline` / `ColumnTransformer` içinde olur ve her çapraz doğrulama katmanında yalnızca eğitim kısmından öğrenilir.
+- **Güncel ortak ön işleme.** Önceki ayrı kodlama planı değişti. Ortak notebook §3.8.1'de kontrol
+  edilen `make_shared_preprocessor()` dönüşümü bütün ana modellerde kullanılır. `userId`,
+  `mountNamespace`, `processName`, `eventId` ve `returnSign` one-hot kodlanır. Her alanda en az
+  20 eğitim kaydı olan değerler ayrı tutulur. Görülmemiş kategori o alanın nadir grubuna gider.
+  Nadir grup yoksa ilgili alanın tüm göstergeleri sıfır olur.
+- `returnValue` işaretli log, `stackDepth` log1p dönüşümü alır. Bu ikisi ve `argsNum`
+  standartlaştırılır. Dört ikili gösterge korunur. HGB ve GaussianNB için yoğun matris kullanılır.
+- Her katmanda `Pipeline` yeniden kurulur. Dönüşümler ve varsa MI veya L1 seçimi yalnızca o
+  eğitim parçasından öğrenilir. Sınıf ağırlıkları ve varsa yeniden örnekleme de bu parçayla sınırlıdır.
+  Doğrulama ve testte dağılım korunur. Uygulanan yöntemin gerekçesi her model için açıklanır.
 
 ### 3.5 Değerlendirme protokolü
-1. Veri tabakalı olarak **%80 eğitim / %20 test** ayrılır (`stratify=sus`).
+1. Veri, şüpheli oranı gözetilerek yaklaşık **%80 eğitim / %20 test** olarak ayrıldı.
    **Protokol uyarlaması (02.12.2026):** ayrım ve CV satır bazında değil **`feature_group` bazında** yapılır
    (`StratifiedGroupKFold(5, shuffle=True, random_state=42)`; ilk katman = test, eğitimde ikinci bir 5 katlı
    StratifiedGroupKFold = CV). Gerekçe: çelişkili etiketli grupların iki satırı ve tam verideki tekrarlar asla iki
@@ -127,29 +133,40 @@ ikisinin** karşılaştırılmasını ister. LR ve DT bu şartı karşılar; RF 
    üzerinden okunur. Ana veride test 8.843 satır, eğitim 35.374 (3.536 sus); her CV katmanında oran ≈ %10,0. (12.12.2026'dan beri
    notebook final test için yalnızca satır sayısı yazdırır.)
    Ana verideki pozitif oran ≈ %10 olduğu için PR-AUC "beceri yok" referansı ≈ **0,10**'dur (önerideki 0,15 değil).
-2. Test kümesi **en sonda, bir kez** kullanılır. Öneri: yalnızca seçilen model. **Ekip kararı (12.12.2026):** dört
-   model ve temel model aynı tek değerlendirmede raporlanır; seçim önceden CV ile yapılır ve test sonucuna göre
-   değişmez. Öneriden değişiklik olduğu için **hocanın teyidi bekleniyor**; protokol: `reports/final_test_protokolu.md`.
-3. Hiperparametreler eğitim kümesinde **5 katlı tabakalı çapraz doğrulama** ile seçilir. Süre uzarsa arama bir alt örneklem üzerinde yapılır, seçilen ayarlarla tüm eğitim kümesinde yeniden eğitilir.
-4. **Bütün modeller aynı katmanları** kullanır: katman indekslerini bir kez üret ve kaydet.
-5. Metrikler: **PR-AUC (birincil)**, F1 ve recall; şüpheli sınıf için, **ortalama ± standart sapma** olarak raporlanır. Accuracy tek başına başarı ölçütü değildir.
-6. Karar eşiği, çapraz doğrulama (out-of-fold) tahminlerinden seçilir ve test kümesinde değiştirilmez.
+2. Ana modellerin ayarlarını beş ortak katmanda arayın. Her adayın seçimli ve seçimsiz sonuçlarını
+   karşılaştırın. Süreç numaralı sürümler ve diğer ek denemeler yalnızca eğitim içindeki CV'de kalır.
+3. Birincil ölçüt **PR-AUC (Average Precision)**. F1, recall ve precision şüpheli sınıf için seçilen
+   eşikte raporlanır. Beş katmanın ortalaması ± örnek standart sapması (`ddof=1`) kullanılır.
+   Accuracy yalnızca yardımcı bilgidir.
+4. CV'de değerlendirilen katman eşik aramasına girmez. Diğer dört katmanın iç OOF skorlarında F1
+   en yüksek olacak şekilde eşik belirlenir. Final için beş katmanın birleşik OOF skorlarından
+   tek eşik seçilir. Kukla model için eşik değişmez.
+5. AP liderinin ortalamasından bir SS aşağıya kadar kalan adaylara, seçilen eşikte F1 için
+   aynı kural uygulanır. Sonra `LR < NB < DT < k-NN < RF = ET < AdaBoost < HGB` sırası kullanılır.
+   RF ile ET birlikte kalırsa aynı bilgisayarda daha kısa sürede eğitilen model seçilir.
+   Bu sıra ÇD sonuçları görüldükten sonra, final testinden önce kesinleşti.
+   [Protokol §2.3](reports/final_test_protokolu.md) hesap ayrıntılarını içerir.
+6. İki üyenin de tercihleri, ayarları ve eşikleri kaydedilmeden **final test kapalıdır**.
+   Plan, tek final turunda her üyenin kendi notebook'unda dört sabit modeli ve kukla modeli
+   değerlendirmesidir. Ekip notebook'u yalnızca JSON kayıtlarını okur. Bu düzen, önerideki
+   tek seçilmiş modelden ve 12 Aralık'taki toplam dört modelden farklıdır. Sekizini birden
+   test etmek ekip tercihidir. Test sonuçları model seçimini değiştirmez.
 
-### 3.6 Başarı ölçütü (modellemeden önce sabitlendi)
-- PR-AUC temel modelin (≈ 0,15) açıkça üzerinde olmalı. (Ölçüt değişmedi; tekilleştirme sonrası temel modelin
-  gerçek değeri ≈ 0,10, raporda bu sayı kodla hesaplanıp verilir.)
-- Şüpheli sınıfta F1 ≥ 0,80.
+### 3.6 Başarı ölçütü
+
+Önerideki hedef, kukla modelin AP değerini açıkça geçmek ve şüpheli sınıfta F1 ≥ 0,80 elde etmek.
+Kukla model için ölçülen CV AP değeri 0,09996 ± 0,00005.
 
 ### 3.7 Riskler ve planlanan önlemler
 | Risk | Önlem |
 |---|---|
-| Saldırılar tek sunucudan geliyor; skorlar iyimser olabilir | hostName'li / hostName'siz karşılaştırma; sınırlılık olarak raporlama |
+| Saldırılar tek sunucudan geliyor; skorlar iyimser olabilir | Sunucu kimliğini dışarıda tutma ve sınırlılığı açıklama |
 | Yinelenen satırlar skorları şişirebilir; büyük veri yavaş | Ayrımdan önce tekilleştirme; hiperparametre aramasını örneklem üzerinde yapma |
-| Sınıf dengesizliği (%15,2) | class_weight; PR-AUC ve F1 |
+| Eğitimde %10 şüpheli olay | Modele uygun dengeleme, AP, F1, recall ve precision |
 
 ---
 
-## 4. Yönerge ve şablon kuralları (uyulması zorunlu)
+## 4. Değerlendirme ölçütleri ve teslim planı
 
 - **Sızıntı:** test kümesi bir kez kullanılır; ön işleme Pipeline içinde yapılır; evil, hostName ve timestamp ana modele girmez.
 - **Final test bağımsızlığı (denetim 03.12.2026, `reports/test_bagimsizligi_denetimi.md`):** doğru ifade
@@ -157,10 +174,18 @@ ikisinin** karşılaştırılmasını ister. LR ve DT bu şartı karşılar; RF 
   doğrulanamıyor". Tekilleştirme politikası ve grup bazlı ayrım tüm verinin etiket özetleri görüldükten sonra seçildi
   → yöntemsel sınırlılık (rapor §6.1, §8.1, §10.2). Çelişki politikası etiketi **kullanır** (tekilleştirme
   `(öznitelikler, sus)` ile); doğru ifade: "çelişkili gruplarda bir etiket keyfi seçilmeden iki etiket de korunuyor".
-  Bundan sonra hedef etiketli her analiz yalnızca eğitim gruplarında yapılır; test ayrımı ve CV katmanları değişmez.
-- **Adil karşılaştırma:** temel model zorunludur; tüm modeller aynı katmanları kullanır; sonuçlar ortalama ± standart sapma ile verilir. Bir model diğerinden ancak fark standart sapmadan büyükse "daha iyi" denir.
-- **Katkı görünürlüğü:** her üye en az bir model geliştirir. Her üye **kendi notebook'larını kendi GitHub hesabından** commit eder.
-- **Final raporu:** final şablonuyla (`Veri_Madenciligi_Final_Projesi_Sablonu.docx`), kaynakça ve ekler hariç **6–10 sayfa** olur. Mavi yer tutucular doldurulur; gri yönlendirme metinleri, "Bu şablon nasıl kullanılır" sayfası ve kontrol listesi sayfası teslimden önce silinir.
+  Final turuna kadar hedef etiketli EDA ve model seçimi eğitim gruplarıyla sınırlıdır. Ayrım değişmez.
+- **Bireysel tablo.** Üye başına kukla model, iki temel ve iki topluluk modeli. Alt küme ve
+  sütun sayısı, dört ortak CV ölçütü (ortalama ± SS), final sonuçları ve eğitim süresi birlikte
+  gösterilir. En iyi değerler işaretlenir. Kukla modele göre kazanım ve eğitim ile CV arasındaki
+  fark 3–4 cümlede yorumlanır.
+- **Ekip tablosu.** Üye, seçim yöntemi, model, CV ve test ölçütleri birlikte verilir.
+  Model tercihi, öznitelik önemi, tipik hatalar, başarısız denemeler, sınırlılıklar ve bireysel
+  katkılar açıklanır. Her üye kendi notebook'larını kendi hesabından gönderir.
+- **Final raporu.** Word şablonu kullanılır. Güncel değerlendirme belgesindeki sayfa ifadesi
+  üst sınırı “15–20 sayfa” olarak belirtir. Kaynakça ve ekler hariçtir.
+  Teslimden önce şablon yönlendirmeleri kaldırılır.
+
 - **Kaynakça:** IEEE stili, metinde ilk geçiş sırasıyla numaralanır; dört yazarlı kaynaklarda tüm yazarlar yazılır.
 - **Şekil ve tablolar:** numaralı alt yazı ve tek cümlelik yorumla verilir.
 - **Video:** en fazla 10 dakika, `.mp4` + YouTube bağlantısı.
@@ -171,75 +196,44 @@ ikisinin** karşılaştırılmasını ister. LR ve DT bu şartı karşılar; RF 
   seçimleri %20 · yöntemler ve uygulama %20 · değerlendirme ve adil karşılaştırma %25 · yorumlama, görselleştirme ve
   sınırlılıklar %10 · yeniden üretilebilirlik ve raporlamanın açıklığı %10.
 - **Notebook adları (yönerge):** `<ÖğrenciAdı>_<ÖğrenciNo>_CyberCloud_FET445_<n>.ipynb`, yazan üyenin adıyla,
-  her üye kendi numarasıyla (ör. `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb`). §6'daki `01_…` adları
-  yalnızca içerik planıdır. Video: `…_FET445_Presentation.mp4`; rapor: `…_FET445_ProjectReport.pdf`.
+  her üye kendi numarasıyla (ör. `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb`). Video: `…_FET445_Presentation.mp4`; rapor: `…_FET445_ProjectReport.pdf`.
 - **ALMS:** tüm teslimler **tek bir ZIP** içinde, her üye ayrı ayrı yükler.
 - **Kapak:** GitHub ve YouTube bağlantıları kapak sayfasına yazılır; video depoya da `.mp4` olarak konur
   (100 MB altı ya da Git LFS).
 - **Yönergeden ek kurallar:** hedefi sızdıran sütunlar raporda açıkça ele alınır (`evil`); hassas öznitelik yoksa
   §4.4'te bir cümleyle belirtilir; işe yaramayan denemeler de raporlanır.
-- **Şablondan ek ayrıntılar:** §3.3 boşluk ve katkı (literatür çoğunlukla gözetimsiz; biz gözetimli, sızıntı
-  kontrollü, hostName ablation'lı karşılaştırma yapıyoruz) · §4.2 öznitelik tablosu (tür, birim/aralık, açıklama)
-  · §5.3 karşılıklı bilgi · §6.5 öznitelik seçimi kullanılmadıysa gerekçesi · §7.3 arama aralıkları ve seçilen
-  değerler · §9.1 tabloda test sütunu yalnızca seçilen modelde dolu; dört modelin test sonuçları ayrı tabloda (hoca onaylarsa;
-  bkz. §5.3 ve final test protokolü) · §11.1 Python sürümü,
-  donanım, çalışma süresi.
+- Rapor §4'te veri kaynağı, lisans, veri sözlüğü ve eksik yüzdeleri, §5'te dağılımlar, tekrarlar,
+  aykırı değerler ve korelasyonlar, §6'da dönüşümler ve seçim yöntemleri, §7'de aranan ve seçilen
+  ayarlar, §9'da sonuçlar, §11'de Python sürümü, donanım ve süreler açıklanır.
 
 ---
 
-## 5. Açık kararlar (uygulamadan önce ekibe sor)
+## 5. Kararların durumu
 
-1. ~~**Tekilleştirme kapsamı.**~~ **Kapandı (02.12.2026):** (b) ana veri, tekilleştirilmemiş veri duyarlılık analizi
-   (bkz. §3.4). (a) zaten 0 satır siliyor. Ece onayladı (12.12.2026).
-5. **hostName / timestamp ablation tasarımı.** Ana veride bir satır birden fazla sunucudan gelebildiği için bu
-   sütunlar ana veride yok. Seçenekler: ablation'ı tam veride (aynı grup katmanlarıyla) yapmak ya da hostName'i de
-   anahtara katan ayrı bir tekilleştirilmiş veri üretmek. Model aşamasından önce karar ver.
-6. **Duyarlılık analizinin tasarımı ve yorumu.** Aynı grup katmanları tam veriye uygulanınca eğitim gruplarında
-   sus ≈ %17,8 çıkıyor; aynı grupların tekilleştirilmiş hâlinde %10,0 (sık tekrarlanan gruplar yüzünden). Ana veri ile tam verinin ağırlıkları ve pozitif oranları
-   farklı olduğundan skor farkı doğrudan "tekrarlar skoru şişiriyor" diye **yorumlanmaz**. Tasarım (ortak hazırlık notebook'u §2.4):
-   değerlendirme sabit, yalnızca eğitim değişir — A: tekilleştirilmiş eğitim satırları, B: aynı grupların
-   tekilleştirilmemiş eğitim satırları; aynı katmanlar ve hiperparametreler; ikisi de aynı değerlendirme satırlarında
-   (i) ağırlıksız ve (ii) `n_events` ağırlıklı puanlanır; her tabloda değerlendirme kümesinin pozitif oranı verilir.
-   Sonuç üretilene kadar "tekrarlar skoru şişirir" yalnızca risk olarak yazılır.
-   **Ertelendi (02.12.2026, ekip kararı):** model notebook'ları hazır olunca, önce eğitim içindeki CV'de yapılacak;
-   duyarlılık analizi final testte yapılmaz; final test yalnızca protokoldeki tek değerlendirmede kullanılır.
-7. **Sızıntı korumaları (Codex incelemesi, 02.12.2026; güncelleme 12.12.2026):** `model_inputs()` izin listesiyle
-   çalışır (MODEL_FEATURES dışı her sütun, süreç numaraları dahil, reddedilir); ablation yalnızca
-   `ablation_inputs(drop, add)` ile (add ⊆ {processId, parentProcessId, hostName, timestamp});
-   `cv_folds()` test satırlarını, 0–4 dışı ve eksik katmanları reddeder.
-   **Katman dosyası koruması (12.12.2026):** notebook'lar ayrımı üretmez, `load_verified_splits()` /
-   `attach_splits()` ile okur (dosya parmak izi `ac279649…`, grup kümesi, grup eşleme izi `c53f6059…`); dosya eksik
-   ya da kontrol başarısızsa açık hata; `save_splits()` üzerine yazmaz. Neden: scikit-learn 1.6.1 aynı girdiyle farklı
-   ayrım üretti (Ece'nin ön denemesi; denetim kaydı). Testler: `python -m unittest discover tests` (GitHub Actions
-   her PR'da çalıştırır).
-2. ~~**Kategorik kodlama ayrıntısı.**~~ **Kapandı (02.12.2026, Ramazan; 12.12.2026'da Ece onayladı):** nadir eşiği
-   `MIN_FREQUENCY = 20` (her katmanın eğitim kısmında < 20 → nadir; nadirler tek kod/sütun). Görülmemiş değerin
-   kodlanışı kodlayıcıya göre değişir: LR'de o katmanda "infrequent" sütunu varsa ona, yoksa sütunun bütün one-hot
-   değerleri 0; DT/RF'de `processName` −1, diğer kategorikler ham (nadir eşiği yok); HGB'de NaN → eksik kutusu
-   (notebook §3.8, `tests/test_preprocessing.py`). **12.12.2026:** kodlama
-   ortak değil, model sahibinin notebook'unda yapılır; aşağıdaki hazır kodlayıcılar `src/features.py` içinde durur ve
-   kullanılabilir. Pipeline'da kullanılırlar ve her katmanda yalnızca eğitimden öğrenirler:
-   - LR: `make_linear_preprocessor()` — one-hot (userId, mountNamespace, eventId, returnSign, processName),
-     sayısallar StandardScaler, ikililer olduğu gibi; processId/parentProcessId ablation girdisinde olsa bile atılır.
-   - DT/RF: `make_tree_preprocessor()` — sayısal kimlikler ham, processName sıra kodu (bilinmeyen −1).
-     **Kimlik numaraları ve sıra kodları yapay bir sıralama oluşturur**; ağaç kuralları ve safsızlık önemi
-     yorumlanırken bu sıra anlamlı sayılmaz (rapor §6.3, §9.3).
-   - HGB: `make_hgb_preprocessor()` + `HistGradientBoostingClassifier(categorical_features=HGB_CATEGORICAL)` —
-     kategorik sütunlar açıkça belirtilir, bilinmeyen → eksik kutusu, `CategoryLimitCheck` her katmanda sınırı (254)
-     denetler; processId/parentProcessId yalnızca ablation'da, sayısal.
-   Dayanak kardinalite tablosu (yalnızca eğitim, etiketsiz): ortak hazırlık notebook'u §3.8. Katman bazlı kodlayıcı
-   tablosu ortak notebook'tan çıkarıldı (12.12.2026); model notebook'larında gösterilir. Testler: `tests/test_preprocessing.py`.
-3. **Test kümesinde yalnızca seçilen model mi, tüm modeller mi?** **Ekip kararı (12.12.2026, Ece onayladı):** dört
-   model ve temel model; seçim önceden CV ile, ayarlar ve eşikler önceden sabit. Öneriden değişiklik → **hocanın
-   teyidi bekleniyor.** Hoca onaylamazsa yalnızca seçilen model. Protokol taslağı: `reports/final_test_protokolu.md`
-   (eşitlikte seçim kuralı, eşik kuralı, `n_events` ağırlıklı sonuç ve belirsizlik gösterimi açık).
-4. **Öneride olmayan ek analiz:** orijinal ayrımla (eğitim + doğrulama → test dosyası) görülmemiş sunucuya genelleme testi. Sadece ekip onaylarsa yap.
-8. ~~**Kodlama karşılaştırması (one-hot ve sıra kodu) DT'de.**~~ **Kapandı (12.12.2026, Ece onayladı):** Ramazan'ın
-   DT notebook'unda, yalnızca CV'de yapılır. Ablation'lar ve diğer ek denemeler de yalnızca CV'de.
+1. **Tekilleştirme ve girdi listesi sabit.** Grup tanımı 14 öznitelik, tekilleştirme 14 öznitelik
+   ve `sus`, model girişi 12 sütun. `model_inputs()` izin listesi kullanır. Ek girdiler
+   `ablation_inputs()` ile sınırlıdır.
+2. **Kodlama sabit.** Ortak one-hot ve 20 kayıt eşiği (§3.4). DT'de sıralı kodlamayla
+   karşılaştırma yalnızca CV'de yapılır. Önceki ayrı LR, ağaç ve HGB dönüştürücüleri ana deney planı dışında.
+3. **Ayrım sabit.** `load_verified_splits()` dosyayı ve grup eşlemesini doğrular.
+   `attach_splits()` katmanları ekler. `cv_folds()` yalnızca eğitim satırlarını kabul eder.
+   Ortak ayrım yeniden üretilmez. Ece'nin ön denemesindeki ayrım farkı sürüm farkıyla uyumludur,
+   kesin neden doğrulanmadı.
+4. **Ekip tercihi Extra Trees.** Ramazan'ın bireysel seçimi HGB, Ecenur'unki ET.
+   [Karar kaydı](results/team_cv_selection.json) sekiz modelin karşılaştırmasını içerir.
+   Güncel JSON alanları ve olası ek gösterimler [protokol §8](reports/final_test_protokolu.md)
+   kapsamında ekipçe kontrol edilecek.
+5. **Sunucu ve zaman denemesi açık.** Tekil ana satır birden fazla kaynaktan gelebilir.
+   `hostName` ve `timestamp` için ilk satır keyfî seçilmez. Olası ek deneme, yalnızca eğitim
+   gruplarının tam kayıtlarında aynı katmanlarla yapılabilir. Yeni sunucuya genelleme deneyi onaylanmadı.
+6. **Duyarlılık analizi ertelendi.** Eğitim gruplarının tekrarlı hâli %17,82, tekil hâli %10,00
+   şüpheli. Aynı ayarlarla tekil ve tekrarlı eğitim karşılaştırılırsa doğrulama satırları aynı
+   tutulur. İki model aynı satırlarda hem ağırlıksız hem `n_events` ağırlıklı puanlanır.
+   Her sonuçla birlikte ilgili pozitif oranı verilir. Tekrarların skoru yükselttiği henüz gösterilmedi.
 
 ---
 
-## 6. Uygulama kuralları (Claude Code için)
+## 6. Uygulama kuralları
 
 - Her yerde `random_state = 42`. Kütüphane sürümleri `requirements.txt` dosyasında sabitlenir: pandas, numpy, scikit-learn, matplotlib, seaborn, pyarrow, kaggle.
 - CSV'leri `usecols` ve uygun `dtype` ile oku (args ve stackAddresses büyük metin alanlarıdır). İşlenmiş veriyi `data/processed/*.parquet` olarak kaydet.
@@ -249,11 +243,11 @@ ikisinin** karşılaştırılmasını ister. LR ve DT bu şartı karşılar; RF 
 - Ham veri, kaggle.json veya kimlik bilgisi asla commit edilmez. `.gitignore` dosyasına `data/raw/`, `data/processed/` ve `*.csv` ekle.
 
 - Ortam: Python 3.13; venv (depo kökünde `.venv`, git'e girmez) ya da Anaconda olabilir. **Şart:** paket sürümleri
-  `requirements.txt` ile aynı. (Ece'nin ön denemesindeki ayrım farkı sürüm farkından çıktı; denetim kaydı.)
+  `requirements.txt` ile aynı. (Sürüm farkı sonuçları etkileyebilir.)
 - **Ekip çalışma düzeni (12.12.2026):** `main` ortak taban; her üye kendi dalında (ör. `ece/lr-rf`,
   `ramazan/dt-hgb`) kendi hesabından commit eder ve PR açar. PR'da GitHub Actions testleri çalıştırır
-  (`.github/workflows/tests.yml`); PR şablonu `.github/pull_request_template.md`. Birleştirmeden önce Claude Code ile
-  dal incelenir (testler, katman dosyası, final test kullanımı).
+  (`.github/workflows/tests.yml`); PR şablonu `.github/pull_request_template.md`. Birleştirmeden önce ekip
+  testleri, katman dosyasını ve final test kullanımını inceler.
 
 ### Depo yapısı (iskelet kuruldu; notebook adları yukarıdaki yönerge kuralına göre verilir)
 ```
@@ -272,10 +266,10 @@ CyberCloud/
 │   └── evaluate.py            # ortak split, kaydedilmiş CV katmanları, metrikler, eşik seçimi
 ├── notebooks/                 # dört notebook (karar 12.12.2026, Ece onayladı)
 │   ├── RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb  # ortak hazırlık: veri sözlüğü, kalite, tekilleştirme,
-│   │                                                       #   katmanlar (okunur), EDA (eğitim grupları), temel model
-│   ├── RamazanSanuk_21040301028_CyberCloud_FET445_2.ipynb  # Ramazan: kendi ön işlemesi, DT, HGB
-│   ├── EcenurUnlu_25040301008_CyberCloud_FET445_1.ipynb    # Ece: kendi ön işlemesi, LR, RF
-│   └── EcenurUnlu_25040301008_CyberCloud_FET445_2.ipynb    # Ece: dört modelin karşılaştırılması ve final test
+│   │                                                       #   katman kontrolü, EDA, ortak kodlama kontrolü ve kukla model
+│   ├── RamazanSanuk_21040301028_CyberCloud_FET445_2.ipynb  # Ramazan, MI, DT, k-NN, HGB, AdaBoost
+│   ├── EcenurUnlu_25040301008_CyberCloud_FET445_1.ipynb    # Ece, L1, LR, GaussianNB, RF, Extra Trees
+│   └── EcenurUnlu_25040301008_CyberCloud_FET445_2.ipynb    # Ece, JSON kayıtlarından ekip karşılaştırması
 ├── reports/                   # Proje Önerisi PDF, final raporu PDF, şekiller, denetim kaydı, final test protokolü
 └── data/raw/, data/processed/ # git'e girmez
 ```
@@ -292,37 +286,26 @@ CyberCloud/
 - [x] Öneri PDF'i iki üye tarafından ALMS'ye yüklendi.
 - [x] Ece collaborator davetini kabul etti.
 - [x] Depo iskeleti, `requirements.txt`, README, `scripts/download_data.py` (dal: `setup/repo-skeleton`).
-- [x] Ece'nin ön deneme dosyaları incelendi (12.12.2026): ayrımı farklı çıktı (scikit-learn 1.6.1), ortak final testin
-  %79,8'i ön denemenin eğitim tarafındaydı → denetim kaydına sınırlılık olarak eklendi. Ön deneme sayıları final
-  tablolara girmez; LR/RF ortak katmanlarda ve ortak sürümlerle yeniden çalıştırılacak.
-- [x] Katman dosyası koruması ve testleri (12.12.2026); numarasız ana model kararı koda işlendi (`MODEL_FEATURES`).
-- [x] Ortak çalışma GitHub'a taşındı (12.12.2026): `main` + üye dalları + PR + Actions testleri.
-- [x] Ortak hazırlık notebook'u birleştirildi (12.12.2026; henüz commit edilmedi, Codex kontrolü bekliyor): eski
-  Ramazan_1–3 tek notebook'ta; veri sözlüğü başta (1. hafta lab düzeni); Ece'nin sürüm hücresi, sözlük tablosu,
-  değer aralığı kontrolü, "rutin işlem" gözlemi, argsNum/returnSign şekli ve türetilmiş öznitelik ortalamaları
-  katkı notuyla, yalnızca eğitim gruplarında; modele özel kodlama bölümleri çıkarıldı; temel model `prior`.
-  Eski `_2` (EDA) ve `_3` (temel model + ortak ön işleme) silindi (git geçmişinde duruyor); `_2` adı DT/HGB'ye geçer.
-- [x] Final test protokolü taslağı: `reports/final_test_protokolu.md` (ekip ve hoca onayı bekliyor).
-
-### Doğrulanması gerekenler (kullanıcıya sor)
-- [ ] Öneri PDF'i depoya (`reports/`) yüklendi mi? (Şablon §11.2 bunu istiyor.)
-- [x] Ortak işlerin ve notebook'ların dağılımı Ece ile onaylandı (12.12.2026; aşağıda).
-
-### Teslim tarihi ve takvim
-**Final teslimi: 05.01.2027.** 13. hafta ilerleme geri bildirimi ≈ 14–20 Aralık: çalışan veri hazırlığı, EDA ve
-en az bir model notebook'u götürülür.
+- [x] Ece'nin ön denemesi incelendi. Bugünkü test satırlarının %79,8'i önceki eğitimde yer aldı.
+  Sınırlılık [denetim kaydına](reports/test_bagimsizligi_denetimi.md) işlendi.
+- [x] Katman dosyası, süreç numarası korumaları, GitHub Actions ve PR düzeni hazırlandı.
+- [x] Eski üç ortak notebook, Ramazan'ın ilk notebook'unda birleştirildi. Ece'nin katkıları
+  ilgili hücrelerde belirtildi. Sözlüğe eksik yüzdeleri, EDA'ya Tukey ve Spearman eklendi.
+- [x] Ortak ön işleme ve kukla model güncellendi. Final protokolü güncel ekip planına uyarlandı.
+- [x] Ramazan'ın dört modeli, MI karşılaştırması, hata analizi ve öznitelik önemi tamamlandı.
+- [x] Ecenur'un dört modelinin ÇD kayıtları ortak katmanlarda doğrulandı ve ekip tercihi kaydedildi.
+- [ ] Proje Önerisi PDF'lerinin `reports/` klasöründe bulunması teslim öncesi kontrol edilecek.
 
 ### İş dağılımı
-**Güncel plan (12.12.2026, Ece onayladı):** dört notebook (bkz. §6 depo yapısı).
-- **Ramazan:** `src/` (data, features, evaluate), `Ramazan_1` = ortak hazırlık (Ece'nin katkısıyla; birleştirildi),
-  `Ramazan_2` = kendi ön işlemesi + karar ağacı + HGB (+ DT'de one-hot / sıra kodu karşılaştırması, yalnızca CV).
-  Rapor §2, §5, §6, §7 (DT/HGB), §8, §11.
-- **Ece:** `Ece_1` = kendi ön işlemesi + lojistik regresyon + random forest; `Ece_2` = dört modelin karşılaştırılması
-  ve final test (ÇD tablosu, ablation sonuçları, tek seferlik test, önem, hata analizi). Rapor §1, §3, §4, §7 (LR/RF), §9.
-  Rapor bölüm dağılımı eski plandan; yeni notebook düzenine göre ekipçe teyit edilmeli.
-  Not (03.12.2026): `data_dictionary.md` taslağı Claude Code ile hazırlandı (değerler `scripts/data_dictionary_values.py`,
-  yalnızca eğitim grupları). Ece'nin gözden geçirmesi ve bu işin kimde kalacağı ekipçe netleştirilmeli.
-- **Ortak:** §10, §12, kapak, video, ZIP.
+
+- **Ramazan** ortak hazırlık ve kendi dört modeliyle ilgilenir. Ece ortak hazırlığa katkı verdi.
+- **Ecenur** kendi dört modeliyle ve kayıtlı sonuçlardan oluşturulacak ekip tablosuyla ilgilenir.
+- Ece'nin ilk model notebook'u ve CV kayıtları [PR #1](https://github.com/ramazansanuk/CyberCloud/pull/1)
+  üzerinden incelendi. Bu kayıt, dosyaların bu yerel sürüme katıldığı anlamına gelmez.
+- **Rapor için eski görev dağılımı** ekipçe teyit edilecek. Ramazan §2, §5–6, §8, §11 ve
+  §7'de kendi modelleriyle, Ece §1, §3–4, §9 ve §7'de kendi modelleriyle ilgilenir. §10, §12,
+  kapak, video ve ZIP ortak. Veri sözlüğündeki değerleri `scripts/data_dictionary_values.py`
+  üretir. Son kontrolü ekip yapacak.
 
 ### Ortak bölümün kesin sonuçları (kodla üretildi: `results/data_audit.json`)
 - Ham: 1.141.078 kayıt, 173.514 sus (%15,21); eksik/boş hücre 0; 16 sütunda birebir tekrar 0
@@ -340,36 +323,22 @@ en az bir model notebook'u götürülür.
   14 öznitelik birleşimi (returnValue −114) ham veride 142.401 kayıt = tekrarlı eğitim şüphelilerinin %84,7'si; ana
   veride tek satır. `ip-10-100-1-217` dışındaki 1.633 şüpheli kayıt 10 `hostName` değerinde, hiçbiri `evil`; %85,0'i
   `systemd` (Ece'nin "rutin işlem" gözlemiyle uyumlu).
-- Ortak hazırlık notebook'u: `notebooks/RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb`; içeriği
-  `scripts/build_notebooks.py` ile üretilir. Bölümler: 0 kurulum/sürüm · 1 veriyi tanıyalım (1.1 doğrulama, 1.2 veri
-  sözlüğü, 1.3 kalite) · 2 hazırlık (2.1 türetilmiş, 2.2 tekilleştirme, 2.3 kayıt, 2.4 katmanlar, 2.5 girdiler ve
-  korumalar) · 3 EDA (yalnızca eğitim grupları; 3.8 kardinalite) · 4 temel model · 5 hazırlık günlüğü · 6 özet.
-  Şekiller: `reports/figures/sekil_01…05`. Çalışma süresi ≈ 1 dk.
+- Tukey sınırları dışında kalan 5.091 eğitim satırının 1.096'sı şüpheli. Kayıtlar korundu.
+  `returnValue` ile `returnSign` arasındaki Spearman korelasyonu yaklaşık 0,978.
+- Ortak notebook §3.8.1'de beş katmanda 98–102 dönüştürülmüş sütun var.
+  §4'te kukla modelin AP'si 0,09996 ± 0,00005. F1, recall ve precision sıfır.
+  Tüm 3.536 şüpheli kaçtı. Accuracy yaklaşık %90 olduğu hâlde hiç alarm verilmedi.
+- Ortak notebook'u `scripts/build_notebooks.py` üretir. Şekiller `reports/figures/` altındadır.
 
-### Sıradaki işler (yaklaşık sıra)
-1. ~~Depo iskeleti~~ (yapıldı).
-2. ~~`scripts/download_data.py`~~ (yapıldı; 02.12.2026'da indirildi, tüm sayılar §2 ile eşleşti).
-   Ön bakış (notebook'ta yeniden hesaplanacak): eksik değer 0; (a) tüm sütunlarda yinelenen 0 satır;
-   (b) model özniteliklerine göre tekilleştirmede yalnızca 39.060 satır kalıyor (sus oranı %10,5).
-3. ~~Veri hazırlığı~~ (yapıldı, Ramazan_1 §1–2).
-4. ~~EDA~~ (yapıldı; 12.12.2026'dan beri Ramazan_1 §3): sınıf dağılımı (dosya ve sunucu bazında), argsNum / returnValue dağılımları. Gruplara göre şüpheli oranı: userId grubu, eventName, processName, mountNamespace, returnSign, argsNum, hostName. Her grup için hem grup içindeki şüpheli yüzdesi hem tüm şüphelilerin ne kadarının o gruptan geldiği hesaplanır; sıralamalarda en az 100 kayıtlı gruplar kullanılır. Numaralı şekiller.
-5. ~~`src/evaluate.py`~~ (yapıldı; grup bazlı ayrım, metrikler, `select_threshold`).
-6. ~~Temel model~~ (yapıldı, Ramazan_1 §4; 12.12.2026'dan beri `prior`; `results/cv/baseline_dummy.json`): 5 katman ortalaması ± std —
-   PR-AUC 0,09996 ± 0,00005; F1 0; recall 0; accuracy 0,90004 ± 0,00005. Final testi kullanılmadı.
-7. ~~Ortak hazırlık notebook'unu birleştirmek~~ (yapıldı 12.12.2026; Codex kontrolü ve commit bekliyor).
-   **Sıradaki:** birleşik notebook'u birlikte gözden geçirmek, sonra modeller (sorumlular §3.3):
-   Pipeline + class_weight; girdiler `model_inputs()` (12 sütun); hiperparametre araması (gerekirse örneklem
-   üzerinde); ÇD sonuçları ortalama ± std (ddof=1) olarak kaydedilir; eğitimde tıpatıp aynı girdili eşi görülmüş /
-   görülmemiş doğrulama satırları ayrıca raporlanır.
-8. Out-of-fold tahminlerden karar eşiği seçimi.
-9. Ablation: hostName / timestamp ekli ve eksik; processName ekli ve eksik.
-10. **Tek seferlik** test değerlendirmesi (`reports/final_test_protokolu.md`; dört model hocanın teyidine bağlı);
-    karışıklık matrisi; hata analizi (kaçırılan şüpheliler hangi gruplarda?).
-11. Öznitelik önemi: safsızlık tabanlı + permütasyon; EDA bulgularıyla karşılaştırma.
-12. Final raporu (final şablonu, 6–10 sayfa), video (≤ 10 dk), README güncelleme, tüm teslimlerin GitHub'a ve ALMS'ye yüklenmesi.
+### Sıradaki işler
 
-Takvim tahmini (dönemin 10. haftası 23–29 Kasım varsayımıyla): 11–12. hafta modeller, 13. hafta değerlendirme
-(uygulama dersinde ilerleme geri bildirimi), 14. hafta–finaller rapor ve video. Final teslimi: 05.01.2027.
+1. Ecenur'un güncel JSON'larında katman izini, seçilen eşiklerdeki ölçütleri ve süreleri kontrol etmek.
+2. Ecenur'un hazırlayacağı ortak karşılaştırma notebook'unda RF ve ET sürelerini
+   [aynı ölçüm kaydından](results/rf_et_timing.json) okumak.
+3. Ramazan'ın final test bölümünü hazırlayıp kayıt korumalarını test kümesini açmadan sınamak.
+4. [Protokol §3](reports/final_test_protokolu.md) kontrollerinden sonra tek final turuna geçmek.
+5. Kayıtlı sonuçları karşılaştırmak. Rapor, video ve teslim paketini hazırlamak.
+   Kayıtlı final teslim tarihi 05.01.2027.
 
 ---
 
