@@ -1,0 +1,108 @@
+{
+  "scope": "Ramazan, training CV only",
+  "split_sha256": "ac279649ceda185d04496245cee9112033a85d0c9223f8d6fbd0d1098921ac0f",
+  "protocol": "reports/final_test_protokolu.md#2.3",
+  "selection": {
+    "selected_model": "hgb",
+    "needs_simplicity_rule": false,
+    "steps": [
+      {
+        "metric": "pr_auc",
+        "leaders": [
+          "hgb"
+        ],
+        "mean": 0.932423457391722,
+        "std": 0.004846164602270354,
+        "cutoff": 0.9275772927894517,
+        "remaining": [
+          "hgb"
+        ]
+      }
+    ]
+  },
+  "baseline": {
+    "mean_ap": 0.09996041923337665,
+    "mean_f1": 0.0
+  },
+  "sources_sha256": {
+    "baseline_dummy.json": "2048eed3f88cb39882e2e17f7639bd274fd496f830152a925577f9fbb201cdc1",
+    "dt.json": "264012d4aad0e9ead144900e10c8abc9777a9b5c24cb46b5029ae68715a7e381",
+    "knn.json": "f52902f82fb694c9b4b6ff890ea80e71f8d423c6623cfb719e3c76e045656e65",
+    "hgb.json": "765af25a9dd922f1e8397e8e108e8721e61874a176209cde873ad2ba5b10adbc",
+    "adaboost.json": "b8924d958a39feb9ffb4d438bbe4fdcd93dba89a42a042390ee25f685825e3a7"
+  },
+  "candidates": {
+    "dt": {
+      "model": "DecisionTreeClassifier",
+      "variant": "mi",
+      "mean_ap": 0.9224343940307147,
+      "std_ap": 0.00489759562930952,
+      "mean_f1": 0.9025259050187463,
+      "std_f1": 0.0069517845553988345,
+      "mean_recall": 0.8501222640423849,
+      "mean_precision": 0.9629914512149169,
+      "counts": {
+        "tn": 31719,
+        "fp": 119,
+        "fn": 530,
+        "tp": 3006
+      },
+      "mean_fit_seconds": 1.0455342799425125,
+      "pooled_oof_threshold": 0.8182343870470317
+    },
+    "knn": {
+      "model": "KNeighborsClassifier",
+      "variant": "mi",
+      "mean_ap": 0.9088048833331148,
+      "std_ap": 0.006254590871476617,
+      "mean_f1": 0.8424580013037257,
+      "std_f1": 0.04476215219863261,
+      "mean_recall": 0.8512522075452098,
+      "mean_precision": 0.8415137930352439,
+      "counts": {
+        "tn": 31216,
+        "fp": 622,
+        "fn": 526,
+        "tp": 3010
+      },
+      "mean_fit_seconds": 1.1899058802053333,
+      "pooled_oof_threshold": 0.32432432432432434
+    },
+    "hgb": {
+      "model": "HistGradientBoostingClassifier",
+      "variant": "tumu",
+      "mean_ap": 0.932423457391722,
+      "std_ap": 0.004846164602270354,
+      "mean_f1": 0.9083089184733714,
+      "std_f1": 0.0037234398673330915,
+      "mean_recall": 0.863973261732953,
+      "mean_precision": 0.9577469081859264,
+      "counts": {
+        "tn": 31702,
+        "fp": 136,
+        "fn": 481,
+        "tp": 3055
+      },
+      "mean_fit_seconds": 2.073885940387845,
+      "pooled_oof_threshold": 0.8912483971446833
+    },
+    "adaboost": {
+      "model": "AdaBoostClassifier",
+      "variant": "mi",
+      "mean_ap": 0.893159101853727,
+      "std_ap": 0.007666636033464436,
+      "mean_f1": 0.8960965810886037,
+      "std_f1": 0.005662127237243228,
+      "mean_recall": 0.8718920560336907,
+      "mean_precision": 0.9217610015536494,
+      "counts": {
+        "tn": 31576,
+        "fp": 262,
+        "fn": 453,
+        "tp": 3083
+      },
+      "mean_fit_seconds": 1.7812606999650598,
+      "pooled_oof_threshold": 0.46938823286771114
+    }
+  }
+}

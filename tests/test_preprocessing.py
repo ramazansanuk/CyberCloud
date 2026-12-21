@@ -13,7 +13,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.features import (FEATURES, HGB_CATEGORICAL, LINEAR_DROPPED, MIN_FREQUENCY,  # noqa: E402
-                          PROCESS_ID_FEATURES, make_hgb_preprocessor, make_linear_preprocessor,
+                          BINARY_FEATURES, MODEL_FEATURES, NUMERIC_FEATURES, ONEHOT_FEATURES,
+                          PROCESS_ID_FEATURES, make_shared_preprocessor, make_hgb_preprocessor, make_linear_preprocessor,
                           make_tree_preprocessor, model_inputs)
 
 
@@ -30,6 +31,64 @@ def frame(process_names):
 TRAIN = frame(["sshd"] * 30 + ["nadir"] * 5)
 # Doğrulama: eğitimde hiç görülmemiş "yeni" değeri içerir
 VALID = frame(["sshd", "nadir", "yeni"])
+
+
+class SharedPreprocessorTest(unittest.TestCase):
+    def test_schema_matches_team_order_and_drops_extras(self):
+        self.assertEqual(ONEHOT_FEATURES, ["userId", "mountNamespace", "processName", "eventId", "returnSign"])
+        self.assertCountEqual(ONEHOT_FEATURES + NUMERIC_FEATURES + BINARY_FEATURES, MODEL_FEATURES)
+        X = TRAIN.assign(sus=1, evil=1, hostName="test", n_events=100)
+        pre = make_shared_preprocessor().fit(X)
+        names = list(pre.get_feature_names_out())
+        self.assertEqual(names[-7:], ["returnValue__returnValue", "stackDepth__stackDepth", "argsNum__argsNum"]
+                         + ["ikili__" + c for c in BINARY_FEATURES])
+        self.assertTrue(all(n.startswith("kategorik__") for n in names[:-7]))
+        np.testing.assert_allclose(pre.transform(X), pre.transform(X.assign(sus=0, evil=0, processId=999)))
+
+    def test_threshold_is_per_column_and_fit_ignores_validation(self):
+        train = model_inputs(frame(["rare"] * 19 + ["common"] * 20))
+        valid = model_inputs(frame(["rare", "common", "new"]))
+        valid.loc[2, "userId"] = 1234
+        pre = make_shared_preprocessor(dense=True).fit(train)
+        enc = pre.named_transformers_["kategorik"]
+        idx = ONEHOT_FEATURES.index("processName")
+        self.assertEqual(enc.infrequent_categories_[idx].tolist(), ["rare"])
+        names = list(pre.get_feature_names_out())
+        z = pre.transform(valid)
+        self.assertNotIn("new", enc.categories_[idx])
+        self.assertEqual(z[:, names.index("kategorik__processName_common")].tolist(), [0, 1, 0])
+        self.assertEqual(z[:, names.index("kategorik__processName_infrequent_sklearn")].tolist(), [1, 0, 1])
+        # userId için eğitimde nadir kategori yok. Yeni bir değer bu bloğu sıfırlar.
+        self.assertEqual(z[:, names.index("kategorik__userId_0")].tolist(), [1, 1, 0])
+
+    def test_log_scaling_uses_training_statistics_and_preserves_indicators(self):
+        tr = model_inputs(frame(["A"] * 3))
+        va = model_inputs(frame(["B"] * 2))
+        tr["returnValue"], va["returnValue"] = [-4, 0, 9], [-20, 100]
+        tr["stackDepth"], va["stackDepth"] = [0, 3, 9], [1, 15]
+        va["isSystemUser"] = [1, 0]
+        pre = make_shared_preprocessor(dense=True).fit(tr)
+        z = pre.transform(va)
+        columns = list(pre.get_feature_names_out())
+        for name, func in (("returnValue", lambda v: np.sign(v) * np.log1p(abs(v))),
+                           ("stackDepth", np.log1p), ("argsNum", np.asarray)):
+            source = func(tr[name].to_numpy())
+            expected = (func(va[name].to_numpy()) - source.mean()) / source.std()
+            np.testing.assert_allclose(z[:, columns.index(name + "__" + name)], expected)
+        np.testing.assert_array_equal(z[:, -4:], va[BINARY_FEATURES].to_numpy())
+
+    def test_sparse_and_dense_outputs_agree(self):
+        X = model_inputs(frame([f"p{i}" for i in range(50) for _ in range(20)]))
+        normal, dense = make_shared_preprocessor(), make_shared_preprocessor(dense=True)
+        a, b = normal.fit_transform(X), dense.fit_transform(X)
+        self.assertTrue(hasattr(a, "toarray"))
+        self.assertIsInstance(b, np.ndarray)
+        np.testing.assert_array_equal(normal.get_feature_names_out(), dense.get_feature_names_out())
+        np.testing.assert_allclose(a.toarray(), b)
+
+    def test_missing_required_input_fails(self):
+        with self.assertRaises(ValueError):
+            make_shared_preprocessor().fit(model_inputs(TRAIN).drop(columns="eventId"))
 
 
 class LinearPreprocessorTest(unittest.TestCase):

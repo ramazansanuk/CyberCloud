@@ -1,11 +1,11 @@
 """Ortak değerlendirme altyapısı: grup bütünlüğünü koruyan %80/%20 ayrım, kaydedilmiş 5 katlı CV katmanları,
 metrikler ve OOF tahminlerinden eşik seçimi.
 
-Protokol uyarlaması (CLAUDE.md §3.5): Ana veride etiketi çelişen gruplar iki satırla temsil edildiği ve
-duyarlılık analizinde aynı öznitelik grubu binlerce kez tekrarlandığı için ayrım satır bazında değil
-`feature_group` bazında yapılır (StratifiedGroupKFold). Aynı öznitelik grubu asla eğitim/test ya da
-CV'nin iki tarafına birden düşmez. Katmanlar bir kez üretilir ve `results/group_splits.parquet` dosyasına
-kaydedilir; bütün modeller bu dosyayı kullanır.
+Aynı 14 özniteliğe sahip kayıtlar tek bir `feature_group` içinde tutulur.
+Etiketler çeliştiğinde ana veride iki satır kalır. Tekrarlı veride aynı grupta
+çok daha fazla satır bulunabilir. Bu nedenle `StratifiedGroupKFold` her grubu
+bir bütün olarak ayırır. Bütün modeller `results/group_splits.parquet` dosyasındaki
+ortak ayrımı ve beş doğrulama katmanını kullanır.
 
 Koruma (12.12.2026): Ortak ayrım 02.12.2026'da bir kez üretildi. Aynı kod farklı scikit-learn sürümlerinde farklı
 ayrım verebildiği için (1.8 öncesi `StratifiedGroupKFold(shuffle=True)`; bkz. reports/test_bagimsizligi_denetimi.md)
