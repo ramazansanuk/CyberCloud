@@ -148,7 +148,7 @@ Her modelin tüm girdilerle ve seçimle elde edilen CV sonuçları birlikte gös
    [Protokol §2.3](reports/final_test_protokolu.md) hesap ayrıntılarını içerir.
 6. İki üyenin de tercihleri, ayarları ve eşikleri kaydedilmeden **final test kapalıdır**.
    Plan, tek final turunda her üyenin kendi notebook'unda dört sabit modeli ve kukla modeli
-   değerlendirmesidir. Ekip notebook'u yalnızca JSON kayıtlarını okur. Bu düzen, önerideki
+   değerlendirmesidir. Ekip notebook'u final sonuçlarını üye kayıtlarından okur. Bu düzen, önerideki
    tek seçilmiş modelden ve 12 Aralık'taki toplam dört modelden farklıdır. Sekizini birden
    test etmek ekip tercihidir. Test sonuçları model seçimini değiştirmez.
 
@@ -293,6 +293,8 @@ CyberCloud/
   ilgili hücrelerde belirtildi. Sözlüğe eksik yüzdeleri, EDA'ya Tukey ve Spearman eklendi.
 - [x] Ortak ön işleme ve kukla model güncellendi. Final protokolü güncel ekip planına uyarlandı.
 - [x] Ramazan'ın dört modeli, MI karşılaştırması, hata analizi ve öznitelik önemi tamamlandı.
+- [x] Ramazan'ın [sabit model kararları](results/ramazan_model_freeze.json), ÇD kayıtlarının
+  korunması, Tablo 36 ve final sonuç kontrolleri hazırlandı. Kayıt kontrolleri yapay verilerle sınandı.
 - [x] Ecenur'un dört modelinin ÇD kayıtları ortak katmanlarda doğrulandı ve ekip tercihi kaydedildi.
 - [ ] Proje Önerisi PDF'lerinin `reports/` klasöründe bulunması teslim öncesi kontrol edilecek.
 
@@ -335,8 +337,9 @@ CyberCloud/
 1. Ecenur'un güncel JSON'larında katman izini, seçilen eşiklerdeki ölçütleri ve süreleri kontrol etmek.
 2. Ecenur'un hazırlayacağı ortak karşılaştırma notebook'unda RF ve ET sürelerini
    [aynı ölçüm kaydından](results/rf_et_timing.json) okumak.
-3. Ramazan'ın final test bölümünü hazırlayıp kayıt korumalarını test kümesini açmadan sınamak.
-4. [Protokol §3](reports/final_test_protokolu.md) kontrollerinden sonra tek final turuna geçmek.
+3. Aynı depo sürümünde iki üyenin kararlarını ve sonuç dosyalarının uyumunu birlikte doğrulamak.
+4. [Protokol §3](reports/final_test_protokolu.md) tamamlanıp iki üye de onay verdikten sonra
+   tek final turunu üyelere ait model notebook'larında yürütmek.
 5. Kayıtlı sonuçları karşılaştırmak. Rapor, video ve teslim paketini hazırlamak.
    Kayıtlı final teslim tarihi 05.01.2027.
 
