@@ -147,7 +147,7 @@ Her modelin tüm girdilerle ve seçimle elde edilen CV sonuçları birlikte gös
    RF ile ET birlikte kalırsa aynı bilgisayarda daha kısa sürede eğitilen model seçilir.
    Bu sıra ÇD sonuçları görüldükten sonra, final testinden önce kesinleşti.
    [Protokol §2.3](reports/final_test_protokolu.md) hesap ayrıntılarını içerir.
-6. İki üyenin seçimleri sabitlenip ortak protokol onaylanana kadar **final test kapalıdır**.
+6. İki üyenin seçimleri sabitlendi ve ortak protokol onaylandı. **Final testi kapalıdır.**
    Plan, tek final turunda her üyenin kendi notebook'unda dört sabit modeli ve kukla modeli
    değerlendirmesidir. Ekip notebook'u final sonuçlarını üye kayıtlarından okur. Bu düzen, önerideki
    tek seçilmiş modelden ve 12 Aralık'taki toplam dört modelden farklıdır. Sekizini birden
@@ -225,8 +225,8 @@ Kukla model için ölçülen CV AP değeri 0,09996 ± 0,00005.
    MI ve L1 için aynı karşılaştırma kuralı uygulandı. Seçimsiz sürümün ortalama AP'sinden en fazla
    o sürümün bir SS'si kadar düşük olan seçimli sürüm tercih edildi. L1 için en büyük düşüş
    yaklaşık 0,0012 oldu. [Protokol §8](reports/final_test_protokolu.md) kapsamındaki ortak
-   JSON kontrolü yapay kayıtlarla tamamlandı. Ramazan'ın çalışma ortamı doğrulandı.
-   §3.2'de Ecenur'un ortam teyidi ve iki üyenin ortak onayı bekleniyor.
+   JSON kontrolü yapay kayıtlarla tamamlandı. İki üyenin ortam teyitleri ve ortak onayı
+   §3.2'de kayıtlıdır.
 5. **Sunucu ve zaman denemesi açık.** Tekil ana satır birden fazla kaynaktan gelebilir.
    `hostName` ve `timestamp` için ilk satır keyfî seçilmez. Olası ek deneme, yalnızca eğitim
    gruplarının tam kayıtlarında aynı katmanlarla yapılabilir. Yeni sunucuya genelleme deneyi onaylanmadı.
@@ -305,6 +305,7 @@ CyberCloud/
   [ortak ölçüm kaydından](results/rf_et_timing.json) okuyor.
 - [x] İki üyenin yapay JSON kayıtları ekip tablosunda sekiz aday ve tek kukla model olarak
   birleştirildi. Kontrolün kapsamı ve sınırlılıkları [protokol §8'de](reports/final_test_protokolu.md) kayıtlı.
+- [x] İki üye çalışma ortamlarını doğruladı ve [final test protokolünü](reports/final_test_protokolu.md) onayladı.
 - [ ] Proje Önerisi PDF'lerinin `reports/` klasöründe bulunması teslim öncesi kontrol edilecek.
 
 ### İş dağılımı
@@ -343,10 +344,9 @@ CyberCloud/
 
 ### Sıradaki işler
 
-1. Ecenur'un kendi çalışma ortamını [protokol §3.2](reports/final_test_protokolu.md) uyarınca
-   teyit etmesi.
-2. İki üye de güncel protokolü gözden geçirip onay verdikten sonra
-   tek final turunu üyelere ait model notebook'larında yürütmek.
+1. İki üyenin de güncel `main` sürümünü kullandığını kontrol etmek.
+2. Ölçüm zamanı geldiğinde [protokol §5](reports/final_test_protokolu.md) uyarınca her üyenin
+   kendi model notebook'unda tek final turunu yürütmesi.
 3. Kayıtlı sonuçları karşılaştırmak. Rapor, video ve teslim paketini hazırlamak.
    Kayıtlı final teslim tarihi 05.01.2027.
 

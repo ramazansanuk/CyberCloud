@@ -1,7 +1,7 @@
 # CyberCloud final test protokolü
 
-**Final test kapalı.** Model, ayar ve eşik seçimleri sabitlendi. İki üye §3'teki kontrolleri
-birlikte tamamlayıp protokolün bu sürümünü onayladıktan sonra tek final turuna geçilebilir.
+**Final testi kapalı.** İki üye §3'teki kontrolleri tamamladı ve protokolü onayladı.
+Model, ayar ve eşik seçimleri sabit. Ölçüm, §5'teki ayrı başlatma adımını gerektirir.
 §8'de yöntem kararları ve yapay kayıtlarla tamamlanan ortak JSON kontrolü özetlenmiştir.
 
 ## 1. Kapsam ve önceki plandan farkı
@@ -160,12 +160,12 @@ açıkça aşmak ve şüpheli sınıfta F1 ≥ 0,80 elde etmektir. Hedef sonuçl
       paket sürümleri ve sabit model ayarları kontrol edildi. `data/processed/main.parquet`
       dosyasındaki 44.201 grup ortak katmanlarla eşleşti. Etiket sütunları okunmadan yapılan
       kontrolde 122 testin tamamı geçti. Önceki bir final sonucu veya yarım kalan işlem kaydı bulunmadı.
-- [ ] **Ecenur'un çalışma ortamı teyidi.** Ecenur kendi kopyasında §3.1'deki kod tabanını,
-      paket sürümlerini, kayıtlı ayarları ve `data/processed/main.parquet` dosyasındaki grupların
-      ortak katmanlarla eşleştiğini teyit eder. Varsa önceki sonuçları veya yarım kalan işlemlerin
-      kayıtlarını §5'e göre inceler.
-- [ ] **Ortak onay.** Ramazan ve Ecenur protokolün bu sürümünü birlikte gözden geçirip
-      hazır olduklarını açıkça onaylar. İki onay da alınmadan hiçbir üye ölçümü başlatmaz.
+- [x] **Ecenur'un çalışma ortamı doğrulandı.** Ecenur [PR #5 incelemesinde](https://github.com/ramazansanuk/CyberCloud/pull/5#pullrequestreview-6465129846)
+      `8b293fa` üzerinde 122 testin geçtiğini, paket sürümlerinin eşleştiğini ve 44.201 grubun
+      ortak katmanlarla uyumlu olduğunu teyit etti. Model ayarları, seçilen sütunlar ve eşikler
+      sabit. Önceki bir final sonucu veya yarım kalan işlem kaydı bulunmadı.
+- [x] **Ortak onay.** Ecenur ve Ramazan [`5f87f52` sürümündeki protokolü](https://github.com/ramazansanuk/CyberCloud/blob/5f87f521500bee37111acb58ca582a37ba940801/reports/final_test_protokolu.md)
+      onayladı. Bu onay hazırlık aşamasını tamamladı. Final ölçümü başlatılmadı.
 
 Yapay kayıt kontrolü, iki bilgisayardaki gerçek verinin birebir eşleştiğini kanıtlamaz. §6'daki
 `veri_sha256` alanları, yetkili tek turda üretilen sonuçlar birlikte okunurken karşılaştırılır.
@@ -294,4 +294,4 @@ geçersiz tarihi, iki kayıtta alt grup F1 tutarsızlığını yakalamadı. Ayr�
 sınıfa ait olduğunda tanımsız PR-AUC değeri üç tablonun gösteriminde de hataya yol açtı.
 Tek sınıflı alt gruplar ise doğru gösterildi.
 
-Ramazan'ın çalışma ortamı doğrulandı. §3.2'de Ecenur'un ortam teyidi ve iki üyenin ortak onayı bekleniyor.
+İki üyenin çalışma ortamı teyitleri ve protokol onayları §3.2'de kayıtlıdır.
