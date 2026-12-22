@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import sys
 
+import numpy as np
 from sklearn.base import BaseEstimator
 
 from src.compare_cv import MODELS, METRICS, choose_model
@@ -114,6 +115,13 @@ def configuration(models, thresholds, records, split_hash, data_hash):
 
 def group_summary(labels, masks):
     """Ekip tablosunun beklediği dört alanı doğrudan sonuç kaydına ekle."""
+    labels = np.asarray(labels)
+    _check(set(masks) == set(GROUPS), "Görülmüş ve görülmemiş gruplar gerekli.")
+    masks = {name: np.asarray(masks[name]) for name in GROUPS}
+    _check(labels.ndim == 1 and all(mask.dtype == bool and mask.shape == labels.shape
+                                    for mask in masks.values()), "Alt grup maskeleri geçersiz.")
+    _check(np.all(masks["gorulmus"] ^ masks["gorulmemis"]),
+           "Her satır tam olarak bir alt grupta yer almalı.")
     summary = {}
     for name in GROUPS:
         group = labels[masks[name]]
@@ -135,9 +143,33 @@ def _positive_count(n, rate):
         _check(rate is None, "Boş grubun pozitif oranı tanımsız olmalı.")
         return 0
     _check(_number(rate) and 0 <= rate <= 1, "Pozitif oranı geçersiz.")
-    count = round(n * rate)
-    _check(_same(rate, count / n), "Pozitif oranı satır sayısıyla uyuşmuyor.")
+    # Ekip tablosuyla aynı toleransı şüpheli satır sayısına uygula.
+    raw_count = n * rate
+    count = round(raw_count)
+    _check(abs(raw_count - count) <= 1e-8, "Pozitif oranı satır sayısıyla uyuşmuyor.")
     return count
+
+
+def _check_rates(label, scores, tn, fp, fn, tp):
+    """Payda sıfır olduğunda compute_metrics ile aynı şekilde sıfır bekle."""
+    n = tn + fp + fn + tp
+    for metric, num, den in (("precision", tp, tp + fp), ("recall", tp, tp + fn),
+                             ("f1", 2 * tp, 2 * tp + fp + fn), ("accuracy", tn + tp, n)):
+        _check(_same(scores[metric], num / den if den else 0),
+               f"{label} matrisi ile {metric} uyuşmuyor.")
+
+
+def _group_counts(label, scores, n, positives):
+    """Recall ve doğruluktan tam sayı adaylarını çıkarıp dört oranı da doğrula."""
+    if not n:
+        return (0, 0, 0, 0)
+    tp = round(positives * scores["recall"])
+    tn = round(n * scores["accuracy"]) - tp
+    fp, fn = n - positives - tn, positives - tp
+    counts = (tn, fp, fn, tp)
+    _check(min(counts) >= 0, f"{label} için sınıf sayıları olanaksız.")
+    _check_rates(label, scores, *counts)
+    return counts
 
 
 def _validate_model(key, row, threshold, sizes):
@@ -145,7 +177,9 @@ def _validate_model(key, row, threshold, sizes):
     seconds = row["egitim_suresi_sn"]
     _check(_number(seconds) and seconds >= 0, f"{key} eğitim süresi geçersiz.")
     for group, (n, positives) in sizes.items():
+        _check(isinstance(row.get(group), dict), f"{key} / {group} sonuçları eksik.")
         for metric in (*METRICS, "accuracy"):
+            _check(metric in row[group], f"{key} / {group} / {metric} eksik.")
             value = row[group][metric]
             undefined = not n or (metric == "pr_auc" and positives in (0, n))
             valid = value is None if undefined else _number(value) and 0 <= value <= 1
@@ -161,10 +195,16 @@ def _validate_model(key, row, threshold, sizes):
     (tn, fp), (fn, tp) = matrix
     n, positives = sizes["tum"]
     _check(tp + fn == positives and tn + fp == n - positives, f"{key} sınıf sayıları uyuşmuyor.")
-    for metric, num, den in (("precision", tp, tp + fp), ("recall", tp, tp + fn),
-                             ("f1", 2 * tp, 2 * tp + fp + fn), ("accuracy", tn + tp, n)):
-        _check(_same(row["tum"][metric], num / den if den else 0),
-               f"{key} matrisi ile {metric} uyuşmuyor.")
+    _check_rates(key, row["tum"], tn, fp, fn, tp)
+
+    counts = [_group_counts(f"{key} / {g}", row[g], *sizes[g]) for g in GROUPS]
+    _check(tuple(map(sum, zip(*counts))) == (tn, fp, fn, tp),
+           f"{key} alt grup toplamları genel karışıklık matrisiyle uyuşmuyor.")
+    # AP sıralamaya bağlıdır. Yalnızca bütün satırlar aynı gruptaysa doğrudan karşılaştırılır.
+    for group in GROUPS:
+        if sizes[group][0] == n and 0 < positives < n:
+            _check(_same(row[group]["pr_auc"], row["tum"]["pr_auc"]),
+                   f"{key} / {group} AP değeri genel sonuçla uyuşmuyor.")
 
 
 def validate_result(result, config):
@@ -189,6 +229,67 @@ def validate_result(result, config):
     for key, row in result["modeller"].items():
         threshold = 0.5 if key == "kukla" else thresholds[key]
         _validate_model(key, row, threshold, sizes)
+
+
+def load_saved_result(directory, records, thresholds):
+    """Tablo 36 için yalnızca mevcut kaydı oku. Veri yükleme veya ölçüm yapma."""
+    path = directory / "ramazan.json"
+    started = directory / ".ramazan.started.log"
+    pending = directory / ".ramazan.pending.log"
+    if pending.exists() or (started.exists() and not path.exists()):
+        raise ValueError("Final turu başlamış ancak kayıt tamamlanmamış. Dosyaları inceleyin.")
+    if not path.exists():
+        return None
+
+    frozen = verify_frozen_cv(records, thresholds)
+    try:
+        result = json.loads(path.read_bytes())
+        config = result["yapilandirma"]
+        pipelines = config["pipeline"]
+        _check(isinstance(pipelines, dict) and
+               {k: fingerprint(v) for k, v in pipelines.items()} == frozen["pipeline_sha256"],
+               "Kayıtlı modeller veya ön işleme sabit kararla uyuşmuyor.")
+        # Ham veriyi açmadan veri izinin biçimini ve varsa yerel başlangıç kaydını denetle.
+        data_hash = config["veri_sha256"]
+        _check(isinstance(data_hash, str) and re.fullmatch("[a-f0-9]{64}", data_hash),
+               "Kayıtlı veri izi geçersiz.")
+        if started.exists():
+            start = json.loads(started.read_bytes())
+            _check(start["yapilandirma"] == config and start["tarih"] == result["tarih"],
+                   "Sonuç ve başlangıç kaydı uyuşmuyor.")
+        expected = {
+            "ayrim_sha256": frozen["split_sha256"], "veri_sha256": data_hash,
+            "girdiler": frozen["features"], "pipeline": pipelines,
+            "ayarlar": {k: r["params"] for k, r in records.items()},
+            "son_modeller": {k: r["selected_variant"] for k, r in records.items()},
+            "esikler": {k: thresholds[k] for k in MODELS},
+        }
+        validate_result(result, expected)
+    except (KeyError, TypeError, json.JSONDecodeError) as exc:
+        raise ValueError("Final kaydı eksik veya okunamıyor. Tablo oluşturulmadı.") from exc
+    return result
+
+
+def comparison_table(cv_table, names, metrics, result):
+    """Doğrulanmış test değerlerini model koduyla eşleştir. ÇD tablosu değişmez."""
+    table = cv_table.copy()
+    if result is None:
+        table.insert(len(table.columns) - 1, "Test", "Bekliyor")
+        return table
+
+    rows = result["modeller"]
+    labels = {"kukla": "Kukla", **names}
+    _check(set(labels) == CODES and set(labels.values()) == set(table.index)
+           and table.index.is_unique, "Tablodaki model adları uyuşmuyor.")
+    for metric, title in metrics.items():
+        values = {label: rows[key]["tum"][metric] for key, label in labels.items()}
+        best = max(values.values())
+        table[f"Test {title}"] = {name: f"{value:.4f}" + (" ★" if value == best else "")
+                                 for name, value in values.items()}
+    table["Son eğitim (sn)"] = {
+        label: f"{rows[key]['egitim_suresi_sn']:.5f}" for key, label in labels.items()
+    }
+    return table
 
 
 def _write_new(path, content):
