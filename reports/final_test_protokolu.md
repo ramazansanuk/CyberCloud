@@ -1,8 +1,8 @@
 # CyberCloud final test protokolü
 
-**Final test kapalı.** Her iki üye de model seçimlerini tamamlayıp §3'teki kontrol listesini birlikte
-gözden geçirdikten sonra test aşamasına geçilecek. Bu protokol güncel değerlendirme ölçütlerine,
-ortak notebook'a ve ekip kararlarına dayanıyor.
+**Final test kapalı.** Model, ayar ve eşik seçimleri sabitlendi. İki üye §3'teki kontrolleri
+birlikte tamamlayıp protokolün bu sürümünü onayladıktan sonra tek final turuna geçilebilir.
+§8'de yöntem kararları ve yapay kayıtlarla tamamlanan ortak JSON kontrolü özetlenmiştir.
 
 ## 1. Kapsam ve önceki plandan farkı
 
@@ -46,9 +46,28 @@ Sınıf ağırlıkları veya yeniden örnekleme kullanılıyorsa sadece ilgili e
 Doğrulama ve testin sınıf dağılımı korunur. Doğrudan `class_weight` almayan k-NN ve AdaBoost için
 uygulanan yöntemi veya neden müdahale edilmediğini model sahibi açıklar.
 
-**Ramazan'ın uygulaması.** Her eğitim parçasında MI, ortak dönüşümden sonra 50 sütun seçer.
-MI sürümünün ortalama AP'si tüm sütunlu sürümün ortalamasından en fazla tüm sütunlu sürümün
-bir standart sapması kadar düşükse MI tercih edilir. Bu kural adaylar arasındaki §2.3'ten ayrıdır.
+**Öznitelik seçimi için ortak karar kuralı.** Her iki üye de seçimsiz sürümün beş katmandaki
+ortalama AP'sinden aynı sürümün örnek standart sapmasını (SS) çıkarır. Seçimli sürümün ortalama
+AP'si bu sınıra eşit veya daha yüksekse daha az sütun kullanan sürüm seçilir. Hesap yuvarlanmamış
+değerlere dayanır. Bu karşılaştırma aynı algoritmanın iki sürümü arasındadır. §2.3 farklı
+algoritmalar arasındaki seçimi düzenler.
+
+- **Ramazan** her eğitim parçasında ortak dönüşümden sonra MI ile 50 sütun seçti.
+  Karar ağacı, k-NN ve AdaBoost'ta MI, HGB'de tüm sütunlar tercih edildi.
+- **Ecenur** her eğitim parçasında L1 ile sütun seçti. Dört modelde de AP kaybı seçimsiz
+  sürümün bir SS'sinin altında kaldı. En büyük düşüş GaussianNB'de yaklaşık 0,0012 oldu.
+  Bu modelde seçimsiz sürümün SS'si yaklaşık 0,0051 idi.
+
+| Model | Tüm sütunlarla ortalama AP | Tüm sütunlarla SS | L1 ile ortalama AP | AP düşüşü | Seçim |
+|---|---:|---:|---:|---:|---|
+| LR | 0,930278 | 0,005673 | 0,930276 | 0,000002 | L1 |
+| GaussianNB | 0,916726 | 0,005123 | 0,915525 | 0,001200 | L1 |
+| RF | 0,932391 | 0,005175 | 0,931210 | 0,001181 | L1 |
+| ET | 0,931454 | 0,005614 | 0,931048 | 0,000406 | L1 |
+
+AP düşüşü, seçimsiz ortalamadan L1 ortalaması çıkarıldıktan sonra altı ondalığa yuvarlandı.
+Kaynaklar [Ecenur'un §7.2 tablosundaki `cybercloud_l1` çıktısı](../notebooks/EcenurUnlu_25040301008_CyberCloud_FET445_1.ipynb)
+ve [Ramazan'ın §7.2 karşılaştırmasıdır](../notebooks/RamazanSanuk_21040301028_CyberCloud_FET445_2.ipynb).
 
 Karar ağacı ve HGB sınıf ağırlıklarını her eğitim parçasında dengeler. AdaBoost, başlangıçta
 her sınıfa eşit toplam ağırlık verir. Ana k-NN komşulukları korur ve alarm eşiğini iç doğrulamada
@@ -117,23 +136,45 @@ açıkça aşmak ve şüpheli sınıfta F1 ≥ 0,80 elde etmektir. Hedef sonuçl
 
 ## 3. Test açılmadan önce ortak kontrol
 
-- [ ] İki notebook'ta da `FINAL_TEST = False`. Sekiz modelin CV kayıtları ve kukla model hazır.
-- [ ] `results/group_splits.parquet` SHA-256 değeri `ac279649ceda185d04496245cee9112033a85d0c9223f8d6fbd0d1098921ac0f`.
-      `load_verified_splits()` grup eşlemesini doğruladı. Üyeler aynı veri ve katmanları kullanıyor.
-- [ ] Python 3.13, `requirements.txt`, ilgili rastgelelik tohumları (42) ve kod sürümü kaydedildi.
-- [ ] İki üye de §2.3'ü ve §8'deki açık noktaları final test sonuçlarını görmeden önce karara bağladı.
-- [ ] Her model için 12 girdi, dönüşümler, seçim yöntemi ve ayarları, dengesizlik işlemi, arama
-      aralıkları, son ayarlar ve eşik kayıtlı. Üye tercihleri ve ekip tercihi CV ile gerekçelendirildi.
-- [ ] Dondurulan ayarlar ve tercih gerekçeleri sürüm geçmişinde izlenebilir. İki üye hazır olduğunu
-      doğruladı. Birinin sonuçları diğerinin ayarları tamamlanmadan görülmeyecek.
-- [ ] JSON okuma, yanlış yapılandırmayı reddetme ve mevcut sonucu tekrar kullanma davranışı
-      test verisine ihtiyaç duymadan kontrol edildi.
+### 3.1 Tamamlanan teknik kontroller
+
+- [x] İki model notebook'u da `FINAL_TEST = False` ile başlıyor. Sekiz adayın ve kukla modelin
+      beş katmanlı CV kayıtları doğrulandı.
+- [x] `results/group_splits.parquet` dosyasının SHA-256 değeri
+      `ac279649ceda185d04496245cee9112033a85d0c9223f8d6fbd0d1098921ac0f`.
+      Sekiz aday aynı ayrımı kullanıyor. Yerel grup eşlemesi daha önce `load_verified_splits()`
+      ile yalnızca grup kimliği ve 14 öznitelik üzerinden doğrulandı.
+- [x] İncelenen kodun tabanı `8b293fa`. Yerel ortamda Python 3.13.1 ve `requirements.txt` içindeki
+      11 paket sürümü doğrulandı. Ortak rastgelelik tohumu 42.
+- [x] 12 girdinin sırası, dönüşümler, seçim yöntemleri, sınıf dengeleme tercihleri, arama aralıkları,
+      ayarlar ve eşikler model notebook'larında ve CV kayıtlarında izlenebiliyor. Seçim hesabı
+      yeniden doğrulandı. Ramazan HGB'yi, Ecenur ve ekip ET'yi seçti.
+- [x] Dondurulan kararlar sürüm geçmişinde kayıtlı. Ramazan'ın model kararı `8d45774`,
+      Ecenur'un sabit ayarları `e4cd06f` sürümünde yer alıyor.
+- [x] **Ortak JSON kontrolü tamamlandı (§8).** İki bireysel okuyucu geçerli yapay kaydı
+      değiştirmeden yeniden okudu ve yapılandırmadaki eşik değiştiğinde kaydı reddetti.
+
+### 3.2 Çalışma ortamları ve ortak onay
+
+- [x] **Ramazan'ın çalışma ortamı doğrulandı.** Yerel proje kopyasında §3.1'deki kod tabanı,
+      paket sürümleri ve sabit model ayarları kontrol edildi. `data/processed/main.parquet`
+      dosyasındaki 44.201 grup ortak katmanlarla eşleşti. Etiket sütunları okunmadan yapılan
+      kontrolde 122 testin tamamı geçti. Önceki bir final sonucu veya yarım kalan işlem kaydı bulunmadı.
+- [ ] **Ecenur'un çalışma ortamı teyidi.** Ecenur kendi kopyasında §3.1'deki kod tabanını,
+      paket sürümlerini, kayıtlı ayarları ve `data/processed/main.parquet` dosyasındaki grupların
+      ortak katmanlarla eşleştiğini teyit eder. Varsa önceki sonuçları veya yarım kalan işlemlerin
+      kayıtlarını §5'e göre inceler.
+- [ ] **Ortak onay.** Ramazan ve Ecenur protokolün bu sürümünü birlikte gözden geçirip
+      hazır olduklarını açıkça onaylar. İki onay da alınmadan hiçbir üye ölçümü başlatmaz.
+
+Yapay kayıt kontrolü, iki bilgisayardaki gerçek verinin birebir eşleştiğini kanıtlamaz. §6'daki
+`veri_sha256` alanları, yetkili tek turda üretilen sonuçlar birlikte okunurken karşılaştırılır.
 
 ## 4. Önceden belirlenen değerlendirmeler
 
 ### 4.1 Tüm satırlar
 
-Her tekilleştirilmiş satır bir oy alır. Dört ölçüt, satır sayısı, pozitif oranı, eğitim süresi ve
+Her tekil (14 öznitelik, `sus`) birleşimi eşit ağırlık taşır. Dört ölçüt, satır sayısı, pozitif oranı, eğitim süresi ve
 karışıklık matrisi verilir. Sabit skorlu bir tahminin AP'si, değerlendirdiği kümenin pozitif oranıdır.
 
 ### 4.2 Eğitimde görülen ve görülmeyen girdiler
@@ -150,8 +191,14 @@ AP farkı tek başına ezberin kanıtı sayılamaz. Final test kırılımı test
 ### 4.3 Ek incelemeler
 
 DT'de sıralı kodlama, süreç numaraları, öznitelik çıkarma, sunucu ve zaman ekleme denemeleri
-ile tekrarlı eğitim duyarlılığı yalnızca eğitimdeki CV ile sınırlıdır. Hata örnekleri ve öznitelik
-önemi öncelikle eğitim dışı CV tahminleriyle incelenir. Yeni bir test turu açılmaz.
+yalnızca eğitimdeki CV ile sınırlıdır. Hata örnekleri ve öznitelik önemi öncelikle eğitim dışı
+CV tahminleriyle incelenir. Yeni bir test turu açılmaz.
+
+**Kapsam dışı bırakılan analizler.** Tekil ve tekrarlı eğitim verilerini karşılaştıran duyarlılık
+analizi, `n_events` ağırlıklı puanlama ve grup bazlı bootstrap güven aralığı kapsam dışı bırakıldı.
+Eğitimde tek bir şüpheli birleşim 142.401 kez kaydedildi. Tekrar sayısıyla ağırlıklandırma bu
+birleşime çok yüksek ağırlık verirdi. `n_events` yalnızca tekrar sıklığını betimlemek için saklanır.
+Bu karar, model eğitimindeki sınıf ağırlıklarını değiştirmez.
 
 ## 5. Tek final turu
 
@@ -202,6 +249,11 @@ Her modelde `esik`, `egitim_suresi_sn`, `tum`, `gorulmus`, `gorulmemis` ve `kari
 satırında tutulur. Boş grupta pozitif oranı ve bütün ölçütler, tek sınıflı grupta yalnız
 AP `null` olur.
 
+**Örnek kayıtları karşılaştırırken** `modeller` ve `yapilandirma.esikler` anahtarlarını üye bazında
+eşleştirin. Ramazan model kodlarını (ör. `dt`), Ecenur ise `yapilandirma.son_modeller` içindeki
+adları (ör. `LR + L1 seçimi`) kullanır. Kukla modelin anahtarı sırasıyla `kukla` ve
+`Kukla model (Dummy)` olur. Ekip tablosu bu iki adı aynı referansla eşleştirir.
+
 Ramazan'ın kayıt kontrolü, her grubun satır ve şüpheli sayısıyla recall ve accuracy
 değerlerinden doğru ve yanlış tahmin sayılarını çıkarır. Bu sayılar precision ve F1 ile
 tutarlı olmalı ve iki grubun toplamı genel karışıklık matrisinin her hücresini vermelidir.
@@ -221,11 +273,25 @@ olası etkisini geri almaz. Ayrıca şüpheliler tek bir sunucuda yoğunlaşıyo
 etiketleme kuralını yansıtabilir. Sonuçlar yeni sunuculara veya farklı saldırılara genellemeyi
 tek başına göstermez. Ayrıntılar [denetim kaydında](test_bagimsizligi_denetimi.md).
 
-## 8. Ekipçe netleştirilecekler
+Ham olay sıklığına göre ağırlıklandırılmış puanlar ve bootstrap güven aralıkları hesaplanmadı,
+raporlanan örnek SS yalnızca beş CV katmanı arasındaki değişkenliği gösterir.
 
-- Aynı en yüksek ortalamada farklı SS değerleri çıkarsa kullanılacak sınır (§2.3).
-  Mevcut sonuçlarda bu durum oluşmadı.
-- İki üyenin seçimli sürüm ile 12 girdili referans arasında kullandığı kuralların karşılaştırılması (§2.1).
-- Her iki üyenin §6'daki alanları aynı biçimde ürettiğini örnek kayıtlarla birlikte doğrulamak.
-- Önceki taslaktaki `n_events` ağırlıklı ek gösterim ve grup bazlı bootstrap aralığı konusunda karar.
-  Şimdiki ana tablo ağırlıksızdır. Bu ekler sonuçlar görüldükten sonra kararlaştırılmaz.
+## 8. Ekip kararları ve ortak JSON kontrolü
+
+- [x] **Eşitlik (§2.3).** AP veya F1 liderlerinin ortalamaları aynı, SS'leri farklıysa kod durur
+      ve sınırı ekip belirler. Mevcut CV sonuçlarında bu durum oluşmadı. §2.2'deki eşik seçimi değişmedi.
+- [x] **Öznitelik seçimi (§2.1).** Her iki üye de seçimsiz sürümün standart sapmasını esas aldı.
+      LR, GaussianNB, RF ve ET için L1 tercihleri doğrulandı.
+- [x] **Ek analizler (§4.3).** `n_events` ağırlıklı değerlendirme ve grup bazlı bootstrap kapsam dışı bırakıldı.
+- [x] **Ortak JSON kontrolü (§6) tamamlandı.** İki model notebook'unun kayıt biçimleri,
+      final verisi kullanılmadan yapay etiketler ve skorlarla sınandı. Ekip notebook'u sekiz adayı
+      ve ortak kukla modeli dokuz satırda gösterdi. İki dosyadan biri eksikken kısmi sonuç sunmadı.
+      Alan adları, türler, alt grup toplamları ve boş veya tek sınıflı alt gruplardaki `null`
+      kuralları beş geçerli örnek üzerinde doğrulandı.
+
+**Kontrolün sınırları.** Ortak okuyucu, bilerek bozulmuş 25 kaydın 22'sini reddetti. Bir kayıtta
+geçersiz tarihi, iki kayıtta alt grup F1 tutarsızlığını yakalamadı. Ayrıca tüm yapay satırlar tek
+sınıfa ait olduğunda tanımsız PR-AUC değeri üç tablonun gösteriminde de hataya yol açtı.
+Tek sınıflı alt gruplar ise doğru gösterildi.
+
+Ramazan'ın çalışma ortamı doğrulandı. §3.2'de Ecenur'un ortam teyidi ve iki üyenin ortak onayı bekleniyor.
