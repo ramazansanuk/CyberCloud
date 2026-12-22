@@ -162,7 +162,8 @@ Bu komutlar model eğitmez ve test verisini okumaz.
 - Ham veri: 1.141.078 kayıt, %15,21 şüpheli; eksik değer ve birebir tekrar yok.
 - Satırların %96,13'ü, 14 öznitelik açısından tekrar. **Ana veri** her (14 öznitelik, `sus`)
   birleşimini bir kez içerir: **44.217 satır** (eğitim kümesinde %10,00 şüpheli). Etiketi çelişen 16 grupta iki etiket de korunur.
-  Tekilleştirilmemiş veri duyarlılık analizi için saklanır.
+  Tekilleştirilmemiş veri, ham tekrar sıklıklarını ve sunucu dağılımlarını incelemek için saklanır.
+  `n_events` ağırlıklı değerlendirme ve grup bazlı bootstrap [kapsam dışı bırakıldı](reports/final_test_protokolu.md).
 - Ayrım ve çapraz doğrulama **öznitelik grubu bazında** yapılır (`StratifiedGroupKFold`); aynı grup asla eğitim ve
   test tarafına birlikte düşmez. Katmanlar `results/group_splits.parquet` dosyasında, bütün modeller bunu kullanır.
 - Bu güvence 14 sütun içindir. Model 12 sütun gördüğü için, yalnızca süreç numaralarında ayrışan satırlar modele
@@ -193,7 +194,7 @@ Bu komutlar model eğitmez ve test verisini okumaz.
 3. AP ve F1 için sırasıyla birer SS sınırı uygulayın. Birden fazla aday kalırsa
    [protokoldeki](reports/final_test_protokolu.md) sadelik sırasını kullanın.
    RF ile ET son iki adaysa aynı makinedeki ortalama eğitim sürelerini karşılaştırın.
-4. Her iki üye de tercihlerini, ayarlarını ve eşiklerini sabitleyince **tek final turunda**
+4. Her iki üye de seçimlerini sabitleyip protokolü onayladıktan sonra **tek final turunda**
    kendi dört modelini ve kukla modeli birer kez değerlendirir. Çıktılar
    `results/test/ramazan.json` ve `results/test/ecenur.json` dosyalarına gider.
    Ekip tablosu bu dosyalarla `results/cv/` kayıtlarını okur. Test sonucu seçimi değiştirmez.

@@ -360,7 +360,7 @@ Bizde de durum böyle: bu satırlar farklı anlarda, farklı iş parçacıkları
 
 **Karar (02.12.2026):**
 - Ana analiz için 14 özniteliğe göre tekilleştirme yapılır (aşağıdaki tabloda seçenek b). Tekilleştirme anahtarı 14 sütundur (`FEATURES`); ana model ise bunlardan 12'sini kullanır (§2.5).
-- Tekilleştirilmemiş veri duyarlılık analizi için saklanır.
+- Tekilleştirilmemiş veriyi tekrar sıklığını ve sunucu dağılımını betimlemek için saklıyoruz.
 - Aynı özniteliklere sahip olup etiketi farklı olan gruplarda keyfi olarak bir etiket seçilmez. Her (öznitelikler, `sus`) birleşimi ayrı bir satır olarak korunur. Bu yüzden tekilleştirme **etiketi kullanır**; bu, tam veride etiketi kullanan üç zorunlu adımdan biri.
 - Bir birleşimin ham veride kaç kez geçtiği `n_events` sütununda saklanır. Bu sütun model girdisi değildir."""),
     code("""main = build_main(full)
@@ -399,9 +399,9 @@ freq.to_frame("n_events")"""),
 
 **Projeye etkisi:** Ham veri, az sayıda çok sık olayın ağırlığı altında. Tekilleştirme bu ağırlığı kaldırıyor. Bu yüzden iki veri, iki amaç için kullanılıyor:
 - **Ana veri** (tekilleştirilmiş, 44.217 satır): Modelleme ve değerlendirme bu veride yapılır. Her farklı (14 öznitelik, `sus`) birleşimi bir kez yer alır. Modelin gördüğü 12 sütun açısından ise ana veride de çok sayıda tekrar var (§2.5).
-- **Tam veri** (tekilleştirilmemiş, 1.141.078 satır): Duyarlılık analizi ve ham sıklığa göre betimlemeler için saklanır. `hostName` ve `timestamp` yalnızca bu veride var.
+- **Tam veri** (tekilleştirilmemiş, 1.141.078 satır): Ham olay sıklığını ve sunucu dağılımını betimlemek için saklanır. `hostName` ve `timestamp` yalnızca bu veride var.
 
-Tekrarların skoru ne kadar etkilediği henüz ölçülmedi. Ölçüm, §2.4'ün sonunda tanımlanan duyarlılık analizi tasarımıyla yapılacak."""),
+Her tekil satırı eşit ağırlıkla değerlendiriyoruz. Tekrar sayısına göre ağırlıklandırma kapsam dışı bırakıldı (§2.4)."""),
     md("""**Neden önceki ön bakışta 39.060 satır çıkmıştı?** İlk hızlı hesapta `stackDepth`, listedeki virgüller sayılarak hesaplanmıştı (virgül sayısı + 1). Bu formül boş listeyi (`[]`) 1 sayar.
 843.018 satırın gerçek derinliği 0 olduğu hâlde 1 sayıldı ve bu satırlar gerçek derinliği 1 olan satırlarla aynı gruba düştü. Grup sayısı azaldığı için kalan satır sayısı da azaldı. Aşağıdaki hücre, iki hesabı karşılaştırarak bunu yeniden üretiyor.
 **Bu yüzden 39.060 sayısı kullanılmıyor.** Doğru tanımla ana veri 44.217 satırdır; raporda yalnızca bu sayı kullanılır."""),
@@ -419,7 +419,7 @@ del alt"""),
 | Dosya | İçerik | Ne için? | Depoya girer mi? |
 |---|---|---|---|
 | `data/processed/main.parquet` | Ana veri: 14 öznitelik, `sus` ve yardımcı sütunlar | Modelleme ve değerlendirme | Hayır (yeniden üretilir) |
-| `data/processed/full.parquet` | Tekilleştirilmemiş veri; `hostName`, `timestamp`, `evil` dahil | Duyarlılık analizi, sunucu bazlı EDA | Hayır |
+| `data/processed/full.parquet` | Tekilleştirilmemiş veri; `hostName`, `timestamp`, `evil` dahil | Tekrar sıklıkları ve sunucu bazlı EDA | Hayır |
 | `results/data_audit.json` | Bu notebook'taki veri sayıları | Rapordaki sayıların tek kaynağı | Evet |
 | `results/label_conflicts.json` | Etiketi çelişen 16 grup | Belgeleme | Evet |
 
@@ -484,17 +484,9 @@ full_split"""),
     md("""**Ne bulduk?** Her ham satır kendi grubunun tarafına düştü; tam veride eğitim tarafında 943.954, test tarafında 197.124 satır var. Tam verinin eğitim gruplarında şüpheli oranı %17,82; aynı grupların tekilleştirilmiş hâlinde (ana veri, eğitim kümesi) %10,00.
 Bunun nedeni, bazı grupların ham veride çok sık tekrarlanması. Ayrım ana verideki satırlara göre tabakalandı; her grubu bir kez sayar, kaç kez tekrarlandığına bakmaz. Bu yüzden tam veride tarafların oranları ana veridekinden farklı olabilir. Örneğin ham veride 142.401 kez geçen şüpheli birleşim eğitim tarafına düştü (§3.4). Tam verinin test tarafı için oran hesaplanmıyor.
 
-**Projeye etkisi: duyarlılık analizi tasarımı.** Ana veri ile tam verinin satır ağırlıkları ve pozitif oranları farklı. Bu yüzden "tekilleştirilmiş veride skor X, tam veride Y" karşılaştırması, farkı tek başına tekrarlara bağlamaya yetmez.
-Tekilleştirmenin **eğitim** üzerindeki etkisini ölçmek için değerlendirme sabit tutulur, yalnızca eğitim verisi değişir:
-1. İki model eğitilir; ikisi de aynı katmanları ve aynı hiperparametreleri kullanır:
-   - **A:** tekilleştirilmiş eğitim satırlarıyla
-   - **B:** aynı grupların tekilleştirilmemiş eğitim satırlarıyla
-2. İki model de **aynı değerlendirme satırlarında ve aynı ağırlıklarla** puanlanır. İki ayrı değerlendirme yapılır:
-   - (i) tekilleştirilmiş doğrulama satırları, ağırlıksız (her 14 öznitelik birleşimi bir kez)
-   - (ii) aynı satırlar `n_events` ağırlığıyla, yani ham sıklık dağılımı
-3. Her tabloda değerlendirme kümesinin pozitif oranı, yani PR-AUC'nin "beceri yok" referansı, birlikte verilir.
+**Karar.** Tekil ve tekrarlı eğitim verilerini karşılaştıran duyarlılık analizi ile `n_events` ağırlıklı değerlendirme kapsam dışı bırakıldı. Tek bir şüpheli birleşimin 142.401 kez tekrarlanması, ham sıklıkla puanlama yapıldığında bu birleşime çok yüksek ağırlık verirdi.
 
-A ile B arasındaki fark bu durumda yalnızca eğitim verisinden kaynaklanır. Ekip kararıyla bu analiz model notebook'ları hazır olunca, yalnızca eğitim içindeki CV'de yapılacak."""),
+Her (14 öznitelik, `sus`) birleşimini bir kez puanlıyoruz. Ham tekrar sayılarını dağılımları açıklamak için kullanıyoruz. Yukarıdaki oran farkı, tekilleştirmenin model puanlarını ne kadar değiştirdiğini göstermez."""),
 
     md("""### 2.5 Model girdileri ve sızıntı korumaları
 **Neden?** Hangi sütunun modele girebileceğini kodla sınırlamak, yanlışlıkla bir sızıntı sütununun ya da sunucu kimliğinin modele girmesini engeller. Bu kurallar bütün model notebook'ları için ortak.
@@ -760,9 +752,9 @@ top_sus[["eventName", "processName", "argsNum", "returnValue", "n_events", "tekr
 - **Yorum:** Ece'nin bulgusu tekrarlı veri için doğru, ama büyük ölçüde tek bir öznitelik birleşiminin çok kez kaydedilmesinden geliyor. Her birleşim bir kez sayılınca `argsNum` = 3 farkı küçülüyor, hata farkı ise tersine dönüyor.
 - **Sınanmamış açıklama:** Aynı `connect` çağrısının aynı hata koduyla binlerce kez kaydedilmesi, saldırı sırasında bir sürecin tekrar tekrar bağlantı kurmaya çalışmasına karşılık geliyor olabilir. Bunu bu projede doğrulamadık.
 - **Projeye etkisi:**
-  - Modeller tekil veride eğitildiği için bu birleşim ana veride tek satır. "3 argüman + hata = şüpheli" örüntüsü modelde tekrarlı verideki kadar güçlü olmayacak.
+  - Bu birleşim model eğitiminde tek satır olarak yer alıyor. Ham verideki örüntünün model kararlarına ne ölçüde yansıdığı bu tablodan anlaşılamaz.
   - Bu, tekilleştirme kararının somut bir sonucu: aynı soru iki veride farklı, hatta zıt yönde cevap veriyor. Raporda her bulgunun hangi veride hesaplandığı yazılmalı.
-  - Değerlendirme `n_events` ağırlığıyla yapılırsa bu olayın ağırlığı geri gelir. Tekrar ağırlığının etkisi duyarlılık analizinde (§2.4) ölçülecek."""),
+  - `n_events` ağırlıklı değerlendirme kapsam dışı bırakıldı (§2.4). Buradaki yüzdeler eğitim verisindeki tekrarları betimliyor."""),
 
     md(f"""### 3.5 Türetilmiş öznitelikler sınıflara göre (Veri: ikisi birlikte)
 **Neden?** Türetilmiş öznitelikler (§2.1) iki sınıfta farklı değerler alıyorsa modele bilgi taşırlar. İkili özniteliklerin ortalaması, o özelliğe sahip satırların payıdır; örneğin bir sınıfta `isSystemUser` ortalaması 0,25 ise o sınıftaki satırların %25'i işletim sistemi kullanıcısından geliyor.
