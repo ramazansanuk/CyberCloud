@@ -1,0 +1,1353 @@
+{
+  "tarih": "2026-12-22 20:55",
+  "yapilandirma": {
+    "ayrim_sha256": "ac279649ceda185d04496245cee9112033a85d0c9223f8d6fbd0d1098921ac0f",
+    "veri_sha256": "450a122963f924f888b01eba67b7b350dee6c10c532e97412173598b36b341b4",
+    "girdiler": [
+      "userId",
+      "mountNamespace",
+      "processName",
+      "eventId",
+      "argsNum",
+      "returnValue",
+      "stackDepth",
+      "returnSign",
+      "isOSProcess",
+      "isOSParent",
+      "isSystemUser",
+      "isDefaultMount"
+    ],
+    "pipeline": {
+      "kukla": {
+        "sinif": "sklearn.dummy.DummyClassifier",
+        "ayarlar": {
+          "constant": null,
+          "random_state": null,
+          "strategy": "most_frequent"
+        }
+      },
+      "lr": {
+        "sinif": "sklearn.pipeline.Pipeline",
+        "ayarlar": {
+          "memory": null,
+          "steps": [
+            [
+              "on_isleme",
+              {
+                "sinif": "sklearn.compose._column_transformer.ColumnTransformer",
+                "ayarlar": {
+                  "n_jobs": null,
+                  "remainder": "drop",
+                  "sparse_threshold": 0.3,
+                  "transformer_weights": null,
+                  "transformers": [
+                    [
+                      "kategorik",
+                      {
+                        "sinif": "sklearn.preprocessing._encoders.OneHotEncoder",
+                        "ayarlar": {
+                          "categories": "auto",
+                          "drop": null,
+                          "dtype": "numpy.float64",
+                          "feature_name_combiner": "concat",
+                          "handle_unknown": "infrequent_if_exist",
+                          "max_categories": null,
+                          "min_frequency": 20,
+                          "sparse_output": true
+                        }
+                      },
+                      [
+                        "userId",
+                        "mountNamespace",
+                        "processName",
+                        "eventId",
+                        "returnSign"
+                      ]
+                    ],
+                    [
+                      "returnValue",
+                      {
+                        "sinif": "sklearn.pipeline.Pipeline",
+                        "ayarlar": {
+                          "memory": null,
+                          "steps": [
+                            [
+                              "log",
+                              {
+                                "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                "ayarlar": {
+                                  "accept_sparse": false,
+                                  "check_inverse": true,
+                                  "feature_names_out": "one-to-one",
+                                  "func": "__main__.isaretli_log",
+                                  "inv_kw_args": null,
+                                  "inverse_func": null,
+                                  "kw_args": null,
+                                  "validate": false
+                                }
+                              }
+                            ],
+                            [
+                              "olcek",
+                              {
+                                "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                "ayarlar": {
+                                  "copy": true,
+                                  "with_mean": true,
+                                  "with_std": true
+                                }
+                              }
+                            ]
+                          ],
+                          "transform_input": null,
+                          "verbose": false
+                        }
+                      },
+                      [
+                        "returnValue"
+                      ]
+                    ],
+                    [
+                      "stackDepth",
+                      {
+                        "sinif": "sklearn.pipeline.Pipeline",
+                        "ayarlar": {
+                          "memory": null,
+                          "steps": [
+                            [
+                              "log",
+                              {
+                                "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                "ayarlar": {
+                                  "accept_sparse": false,
+                                  "check_inverse": true,
+                                  "feature_names_out": "one-to-one",
+                                  "func": "numpy.log1p",
+                                  "inv_kw_args": null,
+                                  "inverse_func": null,
+                                  "kw_args": null,
+                                  "validate": false
+                                }
+                              }
+                            ],
+                            [
+                              "olcek",
+                              {
+                                "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                "ayarlar": {
+                                  "copy": true,
+                                  "with_mean": true,
+                                  "with_std": true
+                                }
+                              }
+                            ]
+                          ],
+                          "transform_input": null,
+                          "verbose": false
+                        }
+                      },
+                      [
+                        "stackDepth"
+                      ]
+                    ],
+                    [
+                      "argsNum",
+                      {
+                        "sinif": "sklearn.preprocessing._data.StandardScaler",
+                        "ayarlar": {
+                          "copy": true,
+                          "with_mean": true,
+                          "with_std": true
+                        }
+                      },
+                      [
+                        "argsNum"
+                      ]
+                    ],
+                    [
+                      "ikili",
+                      "passthrough",
+                      [
+                        "isOSProcess",
+                        "isOSParent",
+                        "isSystemUser",
+                        "isDefaultMount"
+                      ]
+                    ]
+                  ],
+                  "verbose": false,
+                  "verbose_feature_names_out": true
+                }
+              }
+            ],
+            [
+              "secim",
+              {
+                "sinif": "sklearn.feature_selection._from_model.SelectFromModel",
+                "ayarlar": {
+                  "estimator": {
+                    "sinif": "sklearn.linear_model._logistic.LogisticRegression",
+                    "ayarlar": {
+                      "C": 0.1,
+                      "class_weight": "balanced",
+                      "dual": false,
+                      "fit_intercept": true,
+                      "intercept_scaling": 1,
+                      "l1_ratio": 1,
+                      "max_iter": 2000,
+                      "n_jobs": null,
+                      "penalty": "deprecated",
+                      "random_state": 42,
+                      "solver": "liblinear",
+                      "tol": 0.0001,
+                      "verbose": 0,
+                      "warm_start": false
+                    }
+                  },
+                  "importance_getter": "auto",
+                  "max_features": null,
+                  "norm_order": 1,
+                  "prefit": false,
+                  "threshold": 1e-05
+                }
+              }
+            ],
+            [
+              "model",
+              {
+                "sinif": "sklearn.linear_model._logistic.LogisticRegression",
+                "ayarlar": {
+                  "C": 0.1,
+                  "class_weight": "balanced",
+                  "dual": false,
+                  "fit_intercept": true,
+                  "intercept_scaling": 1,
+                  "l1_ratio": 1,
+                  "max_iter": 2000,
+                  "n_jobs": null,
+                  "penalty": "deprecated",
+                  "random_state": 42,
+                  "solver": "liblinear",
+                  "tol": 0.0001,
+                  "verbose": 0,
+                  "warm_start": false
+                }
+              }
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        }
+      },
+      "nb": {
+        "sinif": "sklearn.pipeline.Pipeline",
+        "ayarlar": {
+          "memory": null,
+          "steps": [
+            [
+              "on_isleme",
+              {
+                "sinif": "sklearn.compose._column_transformer.ColumnTransformer",
+                "ayarlar": {
+                  "n_jobs": null,
+                  "remainder": "drop",
+                  "sparse_threshold": 0,
+                  "transformer_weights": null,
+                  "transformers": [
+                    [
+                      "kategorik",
+                      {
+                        "sinif": "sklearn.preprocessing._encoders.OneHotEncoder",
+                        "ayarlar": {
+                          "categories": "auto",
+                          "drop": null,
+                          "dtype": "numpy.float64",
+                          "feature_name_combiner": "concat",
+                          "handle_unknown": "infrequent_if_exist",
+                          "max_categories": null,
+                          "min_frequency": 20,
+                          "sparse_output": true
+                        }
+                      },
+                      [
+                        "userId",
+                        "mountNamespace",
+                        "processName",
+                        "eventId",
+                        "returnSign"
+                      ]
+                    ],
+                    [
+                      "returnValue",
+                      {
+                        "sinif": "sklearn.pipeline.Pipeline",
+                        "ayarlar": {
+                          "memory": null,
+                          "steps": [
+                            [
+                              "log",
+                              {
+                                "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                "ayarlar": {
+                                  "accept_sparse": false,
+                                  "check_inverse": true,
+                                  "feature_names_out": "one-to-one",
+                                  "func": "__main__.isaretli_log",
+                                  "inv_kw_args": null,
+                                  "inverse_func": null,
+                                  "kw_args": null,
+                                  "validate": false
+                                }
+                              }
+                            ],
+                            [
+                              "olcek",
+                              {
+                                "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                "ayarlar": {
+                                  "copy": true,
+                                  "with_mean": true,
+                                  "with_std": true
+                                }
+                              }
+                            ]
+                          ],
+                          "transform_input": null,
+                          "verbose": false
+                        }
+                      },
+                      [
+                        "returnValue"
+                      ]
+                    ],
+                    [
+                      "stackDepth",
+                      {
+                        "sinif": "sklearn.pipeline.Pipeline",
+                        "ayarlar": {
+                          "memory": null,
+                          "steps": [
+                            [
+                              "log",
+                              {
+                                "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                "ayarlar": {
+                                  "accept_sparse": false,
+                                  "check_inverse": true,
+                                  "feature_names_out": "one-to-one",
+                                  "func": "numpy.log1p",
+                                  "inv_kw_args": null,
+                                  "inverse_func": null,
+                                  "kw_args": null,
+                                  "validate": false
+                                }
+                              }
+                            ],
+                            [
+                              "olcek",
+                              {
+                                "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                "ayarlar": {
+                                  "copy": true,
+                                  "with_mean": true,
+                                  "with_std": true
+                                }
+                              }
+                            ]
+                          ],
+                          "transform_input": null,
+                          "verbose": false
+                        }
+                      },
+                      [
+                        "stackDepth"
+                      ]
+                    ],
+                    [
+                      "argsNum",
+                      {
+                        "sinif": "sklearn.preprocessing._data.StandardScaler",
+                        "ayarlar": {
+                          "copy": true,
+                          "with_mean": true,
+                          "with_std": true
+                        }
+                      },
+                      [
+                        "argsNum"
+                      ]
+                    ],
+                    [
+                      "ikili",
+                      "passthrough",
+                      [
+                        "isOSProcess",
+                        "isOSParent",
+                        "isSystemUser",
+                        "isDefaultMount"
+                      ]
+                    ]
+                  ],
+                  "verbose": false,
+                  "verbose_feature_names_out": true
+                }
+              }
+            ],
+            [
+              "secim",
+              {
+                "sinif": "sklearn.feature_selection._from_model.SelectFromModel",
+                "ayarlar": {
+                  "estimator": {
+                    "sinif": "sklearn.linear_model._logistic.LogisticRegression",
+                    "ayarlar": {
+                      "C": 0.1,
+                      "class_weight": "balanced",
+                      "dual": false,
+                      "fit_intercept": true,
+                      "intercept_scaling": 1,
+                      "l1_ratio": 1,
+                      "max_iter": 2000,
+                      "n_jobs": null,
+                      "penalty": "deprecated",
+                      "random_state": 42,
+                      "solver": "liblinear",
+                      "tol": 0.0001,
+                      "verbose": 0,
+                      "warm_start": false
+                    }
+                  },
+                  "importance_getter": "auto",
+                  "max_features": null,
+                  "norm_order": 1,
+                  "prefit": false,
+                  "threshold": 1e-05
+                }
+              }
+            ],
+            [
+              "model",
+              {
+                "sinif": "sklearn.naive_bayes.GaussianNB",
+                "ayarlar": {
+                  "priors": [
+                    0.5,
+                    0.5
+                  ],
+                  "var_smoothing": 0.01
+                }
+              }
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        }
+      },
+      "rf": {
+        "sinif": "sklearn.pipeline.Pipeline",
+        "ayarlar": {
+          "memory": null,
+          "steps": [
+            [
+              "on_isleme",
+              {
+                "sinif": "sklearn.compose._column_transformer.ColumnTransformer",
+                "ayarlar": {
+                  "n_jobs": null,
+                  "remainder": "drop",
+                  "sparse_threshold": 0.3,
+                  "transformer_weights": null,
+                  "transformers": [
+                    [
+                      "kategorik",
+                      {
+                        "sinif": "sklearn.preprocessing._encoders.OneHotEncoder",
+                        "ayarlar": {
+                          "categories": "auto",
+                          "drop": null,
+                          "dtype": "numpy.float64",
+                          "feature_name_combiner": "concat",
+                          "handle_unknown": "infrequent_if_exist",
+                          "max_categories": null,
+                          "min_frequency": 20,
+                          "sparse_output": true
+                        }
+                      },
+                      [
+                        "userId",
+                        "mountNamespace",
+                        "processName",
+                        "eventId",
+                        "returnSign"
+                      ]
+                    ],
+                    [
+                      "returnValue",
+                      {
+                        "sinif": "sklearn.pipeline.Pipeline",
+                        "ayarlar": {
+                          "memory": null,
+                          "steps": [
+                            [
+                              "log",
+                              {
+                                "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                "ayarlar": {
+                                  "accept_sparse": false,
+                                  "check_inverse": true,
+                                  "feature_names_out": "one-to-one",
+                                  "func": "__main__.isaretli_log",
+                                  "inv_kw_args": null,
+                                  "inverse_func": null,
+                                  "kw_args": null,
+                                  "validate": false
+                                }
+                              }
+                            ],
+                            [
+                              "olcek",
+                              {
+                                "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                "ayarlar": {
+                                  "copy": true,
+                                  "with_mean": true,
+                                  "with_std": true
+                                }
+                              }
+                            ]
+                          ],
+                          "transform_input": null,
+                          "verbose": false
+                        }
+                      },
+                      [
+                        "returnValue"
+                      ]
+                    ],
+                    [
+                      "stackDepth",
+                      {
+                        "sinif": "sklearn.pipeline.Pipeline",
+                        "ayarlar": {
+                          "memory": null,
+                          "steps": [
+                            [
+                              "log",
+                              {
+                                "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                "ayarlar": {
+                                  "accept_sparse": false,
+                                  "check_inverse": true,
+                                  "feature_names_out": "one-to-one",
+                                  "func": "numpy.log1p",
+                                  "inv_kw_args": null,
+                                  "inverse_func": null,
+                                  "kw_args": null,
+                                  "validate": false
+                                }
+                              }
+                            ],
+                            [
+                              "olcek",
+                              {
+                                "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                "ayarlar": {
+                                  "copy": true,
+                                  "with_mean": true,
+                                  "with_std": true
+                                }
+                              }
+                            ]
+                          ],
+                          "transform_input": null,
+                          "verbose": false
+                        }
+                      },
+                      [
+                        "stackDepth"
+                      ]
+                    ],
+                    [
+                      "argsNum",
+                      {
+                        "sinif": "sklearn.preprocessing._data.StandardScaler",
+                        "ayarlar": {
+                          "copy": true,
+                          "with_mean": true,
+                          "with_std": true
+                        }
+                      },
+                      [
+                        "argsNum"
+                      ]
+                    ],
+                    [
+                      "ikili",
+                      "passthrough",
+                      [
+                        "isOSProcess",
+                        "isOSParent",
+                        "isSystemUser",
+                        "isDefaultMount"
+                      ]
+                    ]
+                  ],
+                  "verbose": false,
+                  "verbose_feature_names_out": true
+                }
+              }
+            ],
+            [
+              "secim",
+              {
+                "sinif": "sklearn.feature_selection._from_model.SelectFromModel",
+                "ayarlar": {
+                  "estimator": {
+                    "sinif": "sklearn.linear_model._logistic.LogisticRegression",
+                    "ayarlar": {
+                      "C": 0.1,
+                      "class_weight": "balanced",
+                      "dual": false,
+                      "fit_intercept": true,
+                      "intercept_scaling": 1,
+                      "l1_ratio": 1,
+                      "max_iter": 2000,
+                      "n_jobs": null,
+                      "penalty": "deprecated",
+                      "random_state": 42,
+                      "solver": "liblinear",
+                      "tol": 0.0001,
+                      "verbose": 0,
+                      "warm_start": false
+                    }
+                  },
+                  "importance_getter": "auto",
+                  "max_features": null,
+                  "norm_order": 1,
+                  "prefit": false,
+                  "threshold": 1e-05
+                }
+              }
+            ],
+            [
+              "model",
+              {
+                "sinif": "sklearn.ensemble._forest.RandomForestClassifier",
+                "ayarlar": {
+                  "bootstrap": true,
+                  "ccp_alpha": 0.0,
+                  "class_weight": "balanced",
+                  "criterion": "gini",
+                  "max_depth": 15,
+                  "max_features": 0.3,
+                  "max_leaf_nodes": null,
+                  "max_samples": null,
+                  "min_impurity_decrease": 0.0,
+                  "min_samples_leaf": 1,
+                  "min_samples_split": 2,
+                  "min_weight_fraction_leaf": 0.0,
+                  "monotonic_cst": null,
+                  "n_estimators": 200,
+                  "n_jobs": -1,
+                  "oob_score": false,
+                  "random_state": 42,
+                  "verbose": 0,
+                  "warm_start": false
+                }
+              }
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        }
+      },
+      "et": {
+        "sinif": "sklearn.pipeline.Pipeline",
+        "ayarlar": {
+          "memory": null,
+          "steps": [
+            [
+              "on_isleme",
+              {
+                "sinif": "sklearn.compose._column_transformer.ColumnTransformer",
+                "ayarlar": {
+                  "n_jobs": null,
+                  "remainder": "drop",
+                  "sparse_threshold": 0.3,
+                  "transformer_weights": null,
+                  "transformers": [
+                    [
+                      "kategorik",
+                      {
+                        "sinif": "sklearn.preprocessing._encoders.OneHotEncoder",
+                        "ayarlar": {
+                          "categories": "auto",
+                          "drop": null,
+                          "dtype": "numpy.float64",
+                          "feature_name_combiner": "concat",
+                          "handle_unknown": "infrequent_if_exist",
+                          "max_categories": null,
+                          "min_frequency": 20,
+                          "sparse_output": true
+                        }
+                      },
+                      [
+                        "userId",
+                        "mountNamespace",
+                        "processName",
+                        "eventId",
+                        "returnSign"
+                      ]
+                    ],
+                    [
+                      "returnValue",
+                      {
+                        "sinif": "sklearn.pipeline.Pipeline",
+                        "ayarlar": {
+                          "memory": null,
+                          "steps": [
+                            [
+                              "log",
+                              {
+                                "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                "ayarlar": {
+                                  "accept_sparse": false,
+                                  "check_inverse": true,
+                                  "feature_names_out": "one-to-one",
+                                  "func": "__main__.isaretli_log",
+                                  "inv_kw_args": null,
+                                  "inverse_func": null,
+                                  "kw_args": null,
+                                  "validate": false
+                                }
+                              }
+                            ],
+                            [
+                              "olcek",
+                              {
+                                "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                "ayarlar": {
+                                  "copy": true,
+                                  "with_mean": true,
+                                  "with_std": true
+                                }
+                              }
+                            ]
+                          ],
+                          "transform_input": null,
+                          "verbose": false
+                        }
+                      },
+                      [
+                        "returnValue"
+                      ]
+                    ],
+                    [
+                      "stackDepth",
+                      {
+                        "sinif": "sklearn.pipeline.Pipeline",
+                        "ayarlar": {
+                          "memory": null,
+                          "steps": [
+                            [
+                              "log",
+                              {
+                                "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                "ayarlar": {
+                                  "accept_sparse": false,
+                                  "check_inverse": true,
+                                  "feature_names_out": "one-to-one",
+                                  "func": "numpy.log1p",
+                                  "inv_kw_args": null,
+                                  "inverse_func": null,
+                                  "kw_args": null,
+                                  "validate": false
+                                }
+                              }
+                            ],
+                            [
+                              "olcek",
+                              {
+                                "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                "ayarlar": {
+                                  "copy": true,
+                                  "with_mean": true,
+                                  "with_std": true
+                                }
+                              }
+                            ]
+                          ],
+                          "transform_input": null,
+                          "verbose": false
+                        }
+                      },
+                      [
+                        "stackDepth"
+                      ]
+                    ],
+                    [
+                      "argsNum",
+                      {
+                        "sinif": "sklearn.preprocessing._data.StandardScaler",
+                        "ayarlar": {
+                          "copy": true,
+                          "with_mean": true,
+                          "with_std": true
+                        }
+                      },
+                      [
+                        "argsNum"
+                      ]
+                    ],
+                    [
+                      "ikili",
+                      "passthrough",
+                      [
+                        "isOSProcess",
+                        "isOSParent",
+                        "isSystemUser",
+                        "isDefaultMount"
+                      ]
+                    ]
+                  ],
+                  "verbose": false,
+                  "verbose_feature_names_out": true
+                }
+              }
+            ],
+            [
+              "secim",
+              {
+                "sinif": "sklearn.feature_selection._from_model.SelectFromModel",
+                "ayarlar": {
+                  "estimator": {
+                    "sinif": "sklearn.linear_model._logistic.LogisticRegression",
+                    "ayarlar": {
+                      "C": 0.1,
+                      "class_weight": "balanced",
+                      "dual": false,
+                      "fit_intercept": true,
+                      "intercept_scaling": 1,
+                      "l1_ratio": 1,
+                      "max_iter": 2000,
+                      "n_jobs": null,
+                      "penalty": "deprecated",
+                      "random_state": 42,
+                      "solver": "liblinear",
+                      "tol": 0.0001,
+                      "verbose": 0,
+                      "warm_start": false
+                    }
+                  },
+                  "importance_getter": "auto",
+                  "max_features": null,
+                  "norm_order": 1,
+                  "prefit": false,
+                  "threshold": 1e-05
+                }
+              }
+            ],
+            [
+              "model",
+              {
+                "sinif": "sklearn.ensemble._forest.ExtraTreesClassifier",
+                "ayarlar": {
+                  "bootstrap": false,
+                  "ccp_alpha": 0.0,
+                  "class_weight": "balanced",
+                  "criterion": "gini",
+                  "max_depth": 15,
+                  "max_features": 0.3,
+                  "max_leaf_nodes": null,
+                  "max_samples": null,
+                  "min_impurity_decrease": 0.0,
+                  "min_samples_leaf": 1,
+                  "min_samples_split": 2,
+                  "min_weight_fraction_leaf": 0.0,
+                  "monotonic_cst": null,
+                  "n_estimators": 200,
+                  "n_jobs": -1,
+                  "oob_score": false,
+                  "random_state": 42,
+                  "verbose": 0,
+                  "warm_start": false
+                }
+              }
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        }
+      }
+    },
+    "ayarlar": {
+      "lr": {
+        "C": 0.1,
+        "l1_ratio": 1,
+        "solver": "liblinear",
+        "class_weight": "balanced",
+        "max_iter": 2000,
+        "random_state": 42,
+        "feature_selection": {
+          "method": "L1 (SelectFromModel)",
+          "C": 0.1,
+          "threshold": 1e-05,
+          "selected_columns": [
+            "userId_100",
+            "userId_109",
+            "userId_1000",
+            "userId_1001",
+            "mountNamespace_4026531840",
+            "mountNamespace_4026532231",
+            "processName_(time-dir)",
+            "processName_amazon-ssm-agen",
+            "processName_cat",
+            "processName_cut",
+            "processName_date",
+            "processName_grep",
+            "processName_landscape-sysin",
+            "processName_mv",
+            "processName_ps",
+            "processName_rm",
+            "processName_run-parts",
+            "processName_sh",
+            "processName_sshd",
+            "processName_systemd-tmpfile",
+            "processName_systemd-user-ru",
+            "processName_uname",
+            "processName_infrequent_sklearn",
+            "eventId_3",
+            "eventId_4",
+            "eventId_32",
+            "eventId_33",
+            "eventId_41",
+            "eventId_49",
+            "eventId_56",
+            "eventId_217",
+            "eventId_1005",
+            "eventId_infrequent_sklearn",
+            "returnSign_0",
+            "returnValue",
+            "stackDepth",
+            "argsNum",
+            "isOSParent",
+            "isSystemUser",
+            "isDefaultMount"
+          ],
+          "represented_features": [
+            "userId",
+            "mountNamespace",
+            "processName",
+            "eventId",
+            "argsNum",
+            "returnValue",
+            "stackDepth",
+            "returnSign",
+            "isOSParent",
+            "isSystemUser",
+            "isDefaultMount"
+          ]
+        }
+      },
+      "nb": {
+        "var_smoothing": 0.01,
+        "priors": [
+          0.5,
+          0.5
+        ],
+        "feature_selection": {
+          "method": "L1 (SelectFromModel)",
+          "C": 0.1,
+          "threshold": 1e-05,
+          "selected_columns": [
+            "userId_100",
+            "userId_109",
+            "userId_1000",
+            "userId_1001",
+            "mountNamespace_4026531840",
+            "mountNamespace_4026532231",
+            "processName_(time-dir)",
+            "processName_amazon-ssm-agen",
+            "processName_cat",
+            "processName_cut",
+            "processName_date",
+            "processName_grep",
+            "processName_landscape-sysin",
+            "processName_mv",
+            "processName_ps",
+            "processName_rm",
+            "processName_run-parts",
+            "processName_sh",
+            "processName_sshd",
+            "processName_systemd-tmpfile",
+            "processName_systemd-user-ru",
+            "processName_uname",
+            "processName_infrequent_sklearn",
+            "eventId_3",
+            "eventId_4",
+            "eventId_32",
+            "eventId_33",
+            "eventId_41",
+            "eventId_49",
+            "eventId_56",
+            "eventId_217",
+            "eventId_1005",
+            "eventId_infrequent_sklearn",
+            "returnSign_0",
+            "returnValue",
+            "stackDepth",
+            "argsNum",
+            "isOSParent",
+            "isSystemUser",
+            "isDefaultMount"
+          ],
+          "represented_features": [
+            "userId",
+            "mountNamespace",
+            "processName",
+            "eventId",
+            "argsNum",
+            "returnValue",
+            "stackDepth",
+            "returnSign",
+            "isOSParent",
+            "isSystemUser",
+            "isDefaultMount"
+          ]
+        }
+      },
+      "rf": {
+        "n_estimators": 200,
+        "max_depth": 15,
+        "max_features": 0.3,
+        "min_samples_leaf": 1,
+        "class_weight": "balanced",
+        "random_state": 42,
+        "feature_selection": {
+          "method": "L1 (SelectFromModel)",
+          "C": 0.1,
+          "threshold": 1e-05,
+          "selected_columns": [
+            "userId_100",
+            "userId_109",
+            "userId_1000",
+            "userId_1001",
+            "mountNamespace_4026531840",
+            "mountNamespace_4026532231",
+            "processName_(time-dir)",
+            "processName_amazon-ssm-agen",
+            "processName_cat",
+            "processName_cut",
+            "processName_date",
+            "processName_grep",
+            "processName_landscape-sysin",
+            "processName_mv",
+            "processName_ps",
+            "processName_rm",
+            "processName_run-parts",
+            "processName_sh",
+            "processName_sshd",
+            "processName_systemd-tmpfile",
+            "processName_systemd-user-ru",
+            "processName_uname",
+            "processName_infrequent_sklearn",
+            "eventId_3",
+            "eventId_4",
+            "eventId_32",
+            "eventId_33",
+            "eventId_41",
+            "eventId_49",
+            "eventId_56",
+            "eventId_217",
+            "eventId_1005",
+            "eventId_infrequent_sklearn",
+            "returnSign_0",
+            "returnValue",
+            "stackDepth",
+            "argsNum",
+            "isOSParent",
+            "isSystemUser",
+            "isDefaultMount"
+          ],
+          "represented_features": [
+            "userId",
+            "mountNamespace",
+            "processName",
+            "eventId",
+            "argsNum",
+            "returnValue",
+            "stackDepth",
+            "returnSign",
+            "isOSParent",
+            "isSystemUser",
+            "isDefaultMount"
+          ]
+        }
+      },
+      "et": {
+        "n_estimators": 200,
+        "max_depth": 15,
+        "max_features": 0.3,
+        "min_samples_leaf": 1,
+        "class_weight": "balanced",
+        "random_state": 42,
+        "feature_selection": {
+          "method": "L1 (SelectFromModel)",
+          "C": 0.1,
+          "threshold": 1e-05,
+          "selected_columns": [
+            "userId_100",
+            "userId_109",
+            "userId_1000",
+            "userId_1001",
+            "mountNamespace_4026531840",
+            "mountNamespace_4026532231",
+            "processName_(time-dir)",
+            "processName_amazon-ssm-agen",
+            "processName_cat",
+            "processName_cut",
+            "processName_date",
+            "processName_grep",
+            "processName_landscape-sysin",
+            "processName_mv",
+            "processName_ps",
+            "processName_rm",
+            "processName_run-parts",
+            "processName_sh",
+            "processName_sshd",
+            "processName_systemd-tmpfile",
+            "processName_systemd-user-ru",
+            "processName_uname",
+            "processName_infrequent_sklearn",
+            "eventId_3",
+            "eventId_4",
+            "eventId_32",
+            "eventId_33",
+            "eventId_41",
+            "eventId_49",
+            "eventId_56",
+            "eventId_217",
+            "eventId_1005",
+            "eventId_infrequent_sklearn",
+            "returnSign_0",
+            "returnValue",
+            "stackDepth",
+            "argsNum",
+            "isOSParent",
+            "isSystemUser",
+            "isDefaultMount"
+          ],
+          "represented_features": [
+            "userId",
+            "mountNamespace",
+            "processName",
+            "eventId",
+            "argsNum",
+            "returnValue",
+            "stackDepth",
+            "returnSign",
+            "isOSParent",
+            "isSystemUser",
+            "isDefaultMount"
+          ]
+        }
+      }
+    },
+    "son_modeller": {
+      "lr": "LR + L1 seçimi",
+      "nb": "NB + L1 seçimi",
+      "rf": "RF + L1 seçimi",
+      "et": "ET + L1 seçimi"
+    },
+    "esikler": {
+      "LR + L1 seçimi": 0.8560003007176028,
+      "NB + L1 seçimi": 0.9999051890455765,
+      "RF + L1 seçimi": 0.6620586336917802,
+      "ET + L1 seçimi": 0.6845364558556983
+    }
+  },
+  "test_satir": 8843,
+  "test_pozitif_orani": 0.09996607486147235,
+  "gorulmus_orani": 0.9182404161483659,
+  "gorulmus_satir": 8120,
+  "gorulmemis_satir": 723,
+  "gorulmus_pozitif_orani": 0.057019704433497534,
+  "gorulmemis_pozitif_orani": 0.5822959889349931,
+  "modeller": {
+    "Kukla model (Dummy)": {
+      "esik": 0.5,
+      "egitim_suresi_sn": 0.0012153999996371567,
+      "tum": {
+        "pr_auc": 0.09996607486147235,
+        "f1": 0.0,
+        "recall": 0.0,
+        "precision": 0.0,
+        "accuracy": 0.9000339251385276
+      },
+      "gorulmus": {
+        "pr_auc": 0.057019704433497534,
+        "f1": 0.0,
+        "recall": 0.0,
+        "precision": 0.0,
+        "accuracy": 0.9429802955665024
+      },
+      "gorulmemis": {
+        "pr_auc": 0.5822959889349931,
+        "f1": 0.0,
+        "recall": 0.0,
+        "precision": 0.0,
+        "accuracy": 0.41770401106500693
+      },
+      "karisiklik_matrisi": [
+        [
+          7959,
+          0
+        ],
+        [
+          884,
+          0
+        ]
+      ]
+    },
+    "LR + L1 seçimi": {
+      "esik": 0.8560003007176028,
+      "egitim_suresi_sn": 2.0370888999896124,
+      "tum": {
+        "pr_auc": 0.931476820453985,
+        "f1": 0.9006543723973826,
+        "recall": 0.8563348416289592,
+        "precision": 0.9498117942283564,
+        "accuracy": 0.9811150062196087
+      },
+      "gorulmus": {
+        "pr_auc": 0.8576519749323662,
+        "f1": 0.8499399759903962,
+        "recall": 0.7645788336933045,
+        "precision": 0.9567567567567568,
+        "accuracy": 0.9846059113300493
+      },
+      "gorulmemis": {
+        "pr_auc": 0.9946093780299958,
+        "f1": 0.9504716981132075,
+        "recall": 0.9572446555819477,
+        "precision": 0.9437939110070258,
+        "accuracy": 0.941908713692946
+      },
+      "karisiklik_matrisi": [
+        [
+          7919,
+          40
+        ],
+        [
+          127,
+          757
+        ]
+      ]
+    },
+    "NB + L1 seçimi": {
+      "esik": 0.9999051890455765,
+      "egitim_suresi_sn": 1.4004570999823045,
+      "tum": {
+        "pr_auc": 0.9163369092892886,
+        "f1": 0.9029982363315696,
+        "recall": 0.8687782805429864,
+        "precision": 0.9400244798041616,
+        "accuracy": 0.981341173809793
+      },
+      "gorulmus": {
+        "pr_auc": 0.829111023567588,
+        "f1": 0.8513189448441247,
+        "recall": 0.7667386609071274,
+        "precision": 0.9568733153638814,
+        "accuracy": 0.9847290640394089
+      },
+      "gorulmemis": {
+        "pr_auc": 0.9913459058632841,
+        "f1": 0.9527104959630911,
+        "recall": 0.9809976247030879,
+        "precision": 0.9260089686098655,
+        "accuracy": 0.9432918395573997
+      },
+      "karisiklik_matrisi": [
+        [
+          7910,
+          49
+        ],
+        [
+          116,
+          768
+        ]
+      ]
+    },
+    "RF + L1 seçimi": {
+      "esik": 0.6620586336917802,
+      "egitim_suresi_sn": 2.2073182000021916,
+      "tum": {
+        "pr_auc": 0.9323222247266836,
+        "f1": 0.9138443256090315,
+        "recall": 0.8699095022624435,
+        "precision": 0.9624530663329162,
+        "accuracy": 0.9836028497116364
+      },
+      "gorulmus": {
+        "pr_auc": 0.855316402996325,
+        "f1": 0.8647342995169082,
+        "recall": 0.7732181425485961,
+        "precision": 0.9808219178082191,
+        "accuracy": 0.9862068965517241
+      },
+      "gorulmemis": {
+        "pr_auc": 0.9951767054178122,
+        "f1": 0.9614035087719298,
+        "recall": 0.9762470308788599,
+        "precision": 0.9470046082949308,
+        "accuracy": 0.9543568464730291
+      },
+      "karisiklik_matrisi": [
+        [
+          7929,
+          30
+        ],
+        [
+          115,
+          769
+        ]
+      ]
+    },
+    "ET + L1 seçimi": {
+      "esik": 0.6845364558556983,
+      "egitim_suresi_sn": 1.8825001000077464,
+      "tum": {
+        "pr_auc": 0.9341019283441028,
+        "f1": 0.9138443256090315,
+        "recall": 0.8699095022624435,
+        "precision": 0.9624530663329162,
+        "accuracy": 0.9836028497116364
+      },
+      "gorulmus": {
+        "pr_auc": 0.8600094960630595,
+        "f1": 0.8647342995169082,
+        "recall": 0.7732181425485961,
+        "precision": 0.9808219178082191,
+        "accuracy": 0.9862068965517241
+      },
+      "gorulmemis": {
+        "pr_auc": 0.9954892738612349,
+        "f1": 0.9614035087719298,
+        "recall": 0.9762470308788599,
+        "precision": 0.9470046082949308,
+        "accuracy": 0.9543568464730291
+      },
+      "karisiklik_matrisi": [
+        [
+          7929,
+          30
+        ],
+        [
+          115,
+          769
+        ]
+      ]
+    }
+  }
+}
