@@ -111,7 +111,7 @@ Her modelin tüm girdilerle ve seçimle elde edilen CV sonuçları birlikte gös
 - Üç CSV birleştirilir (kaynak dosya sütunu eklenir). Gerekçe: şüpheli olaylar neredeyse yalnızca test dosyasındadır.
 - Yinelenen kayıtlar **ayrımdan önce** tekilleştirilir. **Karar (02.12.2026, Ramazan):** ana veri = 14 gruplama
   özniteliği + `sus` birleşimine göre tekilleştirme; etiketi çelişen gruplarda iki etiket de korunur (keyfi seçim yok);
-  tekilleştirilmemiş veri (`full.parquet`) duyarlılık analizi için saklanır. Sayılar: §7 ve `results/data_audit.json`.
+  tekilleştirilmemiş veri (`full.parquet`) tekrar sıklığını ve sunucu dağılımını betimlemek için saklanır. Sayılar: §7 ve `results/data_audit.json`.
 - İkili öznitelikler makaledeki eşlemelerle türetilir (§3.1).
 - **Güncel ortak ön işleme.** Önceki ayrı kodlama planı değişti. Ortak notebook §3.8.1'de kontrol
   edilen `make_shared_preprocessor()` dönüşümü bütün ana modellerde kullanılır. `userId`,
@@ -142,11 +142,12 @@ Her modelin tüm girdilerle ve seçimle elde edilen CV sonuçları birlikte gös
    en yüksek olacak şekilde eşik belirlenir. Final için beş katmanın birleşik OOF skorlarından
    tek eşik seçilir. Kukla model için eşik değişmez.
 5. AP liderinin ortalamasından bir SS aşağıya kadar kalan adaylara, seçilen eşikte F1 için
-   aynı kural uygulanır. Sonra `LR < NB < DT < k-NN < RF = ET < AdaBoost < HGB` sırası kullanılır.
+   aynı kural uygulanır. AP veya F1 adımında liderlerin ortalamaları aynı, SS'leri farklıysa kod durur
+   ve sınırı ekip belirler. Ardından `LR < NB < DT < k-NN < RF = ET < AdaBoost < HGB` sırası kullanılır.
    RF ile ET birlikte kalırsa aynı bilgisayarda daha kısa sürede eğitilen model seçilir.
    Bu sıra ÇD sonuçları görüldükten sonra, final testinden önce kesinleşti.
    [Protokol §2.3](reports/final_test_protokolu.md) hesap ayrıntılarını içerir.
-6. İki üyenin de tercihleri, ayarları ve eşikleri kaydedilmeden **final test kapalıdır**.
+6. İki üyenin seçimleri sabitlenip ortak protokol onaylanana kadar **final test kapalıdır**.
    Plan, tek final turunda her üyenin kendi notebook'unda dört sabit modeli ve kukla modeli
    değerlendirmesidir. Ekip notebook'u final sonuçlarını üye kayıtlarından okur. Bu düzen, önerideki
    tek seçilmiş modelden ve 12 Aralık'taki toplam dört modelden farklıdır. Sekizini birden
@@ -221,15 +222,19 @@ Kukla model için ölçülen CV AP değeri 0,09996 ± 0,00005.
    kesin neden doğrulanmadı.
 4. **Ekip tercihi Extra Trees.** Ramazan'ın bireysel seçimi HGB, Ecenur'unki ET.
    [Karar kaydı](results/team_cv_selection.json) sekiz modelin karşılaştırmasını içerir.
-   Güncel JSON alanları ve olası ek gösterimler [protokol §8](reports/final_test_protokolu.md)
-   kapsamında ekipçe kontrol edilecek.
+   MI ve L1 için aynı karşılaştırma kuralı uygulandı. Seçimsiz sürümün ortalama AP'sinden en fazla
+   o sürümün bir SS'si kadar düşük olan seçimli sürüm tercih edildi. L1 için en büyük düşüş
+   yaklaşık 0,0012 oldu. [Protokol §8](reports/final_test_protokolu.md) kapsamındaki ortak
+   JSON kontrolü yapay kayıtlarla tamamlandı. Ramazan'ın çalışma ortamı doğrulandı.
+   §3.2'de Ecenur'un ortam teyidi ve iki üyenin ortak onayı bekleniyor.
 5. **Sunucu ve zaman denemesi açık.** Tekil ana satır birden fazla kaynaktan gelebilir.
    `hostName` ve `timestamp` için ilk satır keyfî seçilmez. Olası ek deneme, yalnızca eğitim
    gruplarının tam kayıtlarında aynı katmanlarla yapılabilir. Yeni sunucuya genelleme deneyi onaylanmadı.
-6. **Duyarlılık analizi ertelendi.** Eğitim gruplarının tekrarlı hâli %17,82, tekil hâli %10,00
-   şüpheli. Aynı ayarlarla tekil ve tekrarlı eğitim karşılaştırılırsa doğrulama satırları aynı
-   tutulur. İki model aynı satırlarda hem ağırlıksız hem `n_events` ağırlıklı puanlanır.
-   Her sonuçla birlikte ilgili pozitif oranı verilir. Tekrarların skoru yükselttiği henüz gösterilmedi.
+6. **Tekrar sıklığına ilişkin duyarlılık analizi ve grup bazlı bootstrap kapsam dışı bırakıldı.**
+   Eğitimde şüpheli oranı ham kayıtlarda %17,82, tekil satırlarda %10,00. Tek bir şüpheli
+   birleşim 142.401 kez geçtiği için `n_events` ile ağırlıklandırma bu birleşime çok yüksek
+   ağırlık verirdi. Her tekil satır eşit ağırlık taşır. Tekrarlı veriyle ek model eğitilmez.
+   Beş CV katmanı için ortalama ve örnek SS raporlanır. SS, katmanlar arası değişkenliği gösterir.
 
 ---
 
@@ -296,6 +301,10 @@ CyberCloud/
 - [x] Ramazan'ın [sabit model kararları](results/ramazan_model_freeze.json), ÇD kayıtlarının
   korunması, Tablo 36 ve final sonuç kontrolleri hazırlandı. Kayıt kontrolleri yapay verilerle sınandı.
 - [x] Ecenur'un dört modelinin ÇD kayıtları ortak katmanlarda doğrulandı ve ekip tercihi kaydedildi.
+- [x] Her iki üyenin ÇD eşikleri ve katman özetleri doğrulandı. Ekip tablosu RF ve ET sürelerini
+  [ortak ölçüm kaydından](results/rf_et_timing.json) okuyor.
+- [x] İki üyenin yapay JSON kayıtları ekip tablosunda sekiz aday ve tek kukla model olarak
+  birleştirildi. Kontrolün kapsamı ve sınırlılıkları [protokol §8'de](reports/final_test_protokolu.md) kayıtlı.
 - [ ] Proje Önerisi PDF'lerinin `reports/` klasöründe bulunması teslim öncesi kontrol edilecek.
 
 ### İş dağılımı
@@ -334,13 +343,11 @@ CyberCloud/
 
 ### Sıradaki işler
 
-1. Ecenur'un güncel JSON'larında katman izini, seçilen eşiklerdeki ölçütleri ve süreleri kontrol etmek.
-2. Ecenur'un hazırlayacağı ortak karşılaştırma notebook'unda RF ve ET sürelerini
-   [aynı ölçüm kaydından](results/rf_et_timing.json) okumak.
-3. Aynı depo sürümünde iki üyenin kararlarını ve sonuç dosyalarının uyumunu birlikte doğrulamak.
-4. [Protokol §3](reports/final_test_protokolu.md) tamamlanıp iki üye de onay verdikten sonra
+1. Ecenur'un kendi çalışma ortamını [protokol §3.2](reports/final_test_protokolu.md) uyarınca
+   teyit etmesi.
+2. İki üye de güncel protokolü gözden geçirip onay verdikten sonra
    tek final turunu üyelere ait model notebook'larında yürütmek.
-5. Kayıtlı sonuçları karşılaştırmak. Rapor, video ve teslim paketini hazırlamak.
+3. Kayıtlı sonuçları karşılaştırmak. Rapor, video ve teslim paketini hazırlamak.
    Kayıtlı final teslim tarihi 05.01.2027.
 
 ---
