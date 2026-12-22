@@ -49,7 +49,7 @@ de yer almıştı. Yanlış alarmların 97'si ise o eğitim parçasında hiç g�
 14 sütunla tanımlanan gruplar ayrı tutulsa da süreç numaralarını çıkarınca aynı 12 girdinin
 farklı katmanlarda görülmesi mümkün. Kullanıcı bilgisine güçlü bağımlılık da genellemeyi sınırlıyor.
 
-## Tekrar çalıştırma ve sınırlar
+## İlk ÇD çalıştırması ve sınırlar
 
 - Ayrı bir çalışma kopyasında üç ham CSV ve sabit katman dosyasıyla başlandı.
   Hazır işlenmiş veri ve önceki CV kayıtları kullanılmadı. Python 3.13.1 ve
@@ -67,6 +67,31 @@ farklı katmanlarda görülmesi mümkün. Kullanıcı bilgisine güçlü bağım
 - Ayrım öncesinde tam veri etiket özetleri görülmüştü. Ön denemenin farklı ayrımında bugünkü
   test satırlarının 7.057'si eğitim tarafındaydı. Bu eski temasın olası etkisi
   [bağımsızlık denetiminde](test_bagimsizligi_denetimi.md) açıklanıyor.
-- Finalden önce iki üyenin seçimleri, eşikleri ve JSON yapıları
-  [protokol §3](final_test_protokolu.md) üzerinden birlikte doğrulanmalı. Mevcut bireysel
-  notebook'ta test tahmini yapan hücre yok. Tek final turunun kodu ve sonuçları daha sonra eklenecek.
+
+## Final ölçümüne hazırlık
+
+**Final testi kapalı.** Yukarıdaki süreler ve 78 test, ÇD kayıtlarının ilk üretildiği sürüme ait.
+Güncel notebook bu kayıtlarla yeniden hesaplanan değerleri karşılaştırıyor. Final ölçümü
+için [protokol §3](final_test_protokolu.md) iki üye tarafından birlikte tamamlanacak.
+
+| Bölüm | Kontrol | Beklenen davranış |
+|---|---|---|
+| §1 ve §5–8 | [ÇD kontrolleri](../src/ramazan_cv.py) | Dört aday, kukla model, seçim ve analiz dosyalarının birbirine ait olduğu doğrulanır. Adayların, seçimin ve analizin kayıtları korunur. Eğitim süreleri değişebilir, ancak sonlu ve negatif olmayan sayılar olmalıdır. |
+| §9 | Tablo 36 | Kayıt yokken “Bekliyor” görünür. Geçerli kayıt varsa beş modelin test AP, F1, recall, precision değerleri ve son eğitim süreleri eklenir. Yıldızlar sütun birincilerini gösterir. Bireysel tercih HGB olarak kalır. |
+| §10.1 | [Sabit kararlar](../results/ramazan_model_freeze.json) | DT, k-NN ve AdaBoost için MI ile 50 sütun, HGB için tüm sütunlar kullanılır. Model kurucuları, dönüşümler, eşikler, paketler ve ilgili kaynak dosyaları doğrulanır. |
+| §10.2–10.3 | [Alt grup kontrolleri](../src/ramazan_final.py) | Her satır tam olarak bir gruba girer. İki grubun doğru ve yanlış tahmin sayıları genel tabloyu vermelidir. Örneğin yalnız görülmemiş grupta 12 yanlış alarm varken toplamda 10 yanlış alarm gösteren bir kayıt reddedilir. |
+| §10.4 | Tek seferlik onay | Olağan çalıştırma hazırlığı denetler. Ölçüm için ayrı onay gerekir. Aynı yapılandırmaya ait geçerli sonuç varsa tekrar ölçüm yapılmaz. Kesinti halinde yerel kayıtlar korunur. |
+
+### Ölçüm yapmadan yapılan kontroller
+
+[ÇD testleri](../tests/test_ramazan_cv.py) ve [sonuç kaydı testleri](../tests/test_ramazan_final.py)
+depo kökünden aşağıdaki komutla çalıştırılabilir.
+
+```powershell
+python -m unittest discover -s tests -p "test_ramazan*.py" -v
+```
+
+Tablo 36 ile kayıt doğrulamasını geçici dosyalarda yapay sonuçlarla sınadık. Eksik alanları,
+değiştirilmiş ayar ve eşikleri, yarım kalan ölçümü ve geçersiz alt grup puanlarını kontrol ettik.
+Boş grup ve tek sınıflı grup örneklerini de kullandık. Bu kontroller gerçek test performansı
+hakkında bilgi vermez.

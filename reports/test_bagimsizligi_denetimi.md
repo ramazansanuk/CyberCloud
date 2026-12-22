@@ -20,7 +20,7 @@ Bu denetimde final test kümesi üzerinde yeni tahmin, puanlama veya analiz yap�
 Aşağıdaki tarihli bölümler o gün incelenen sürümleri anlatır. Güncel uygulama planı
 [final test protokolünde](final_test_protokolu.md). 12 Aralık'taki dört model ve ortak
 notebook'ta test planı değişti. Her üye kendi dört modelini ve kukla modeli tek final turunda
-kendi model notebook'unda değerlendirecek. Ortak tablo yalnızca kayıtlı JSON dosyalarını okur.
+kendi model notebook'unda değerlendirecek. Ortak tablo final sonuçlarını üye kayıtlarından okur.
 
 - Ortak hazırlıkta Tukey ve Spearman incelemeleri eğitim gruplarıyla yapıldı. §3.8.1'de
   ortak one-hot dönüşümü yalnızca her katmanın eğitim parçasından öğrenildi. §4'te
@@ -34,6 +34,21 @@ kendi model notebook'unda değerlendirecek. Ortak tablo yalnızca kayıtlı JSON
   [Ekip kararı](final_test_protokolu.md) bu zamanlamayla birlikte raporlanır.
 - Bu belge güncellenirken test kümesinde yeni tahmin, skor veya kırılım üretilmedi.
   Geçmiş çalıştırmaların tamamı dosyalardan doğrulanamaz.
+
+### Ramazan'ın bireysel notebook'unda erişim sınırları
+
+- §1, katman eşlemesini doğrulamak için tüm satırlarda grup ve öznitelik sütunlarını okur.
+  Hedef sütunu eğitim gruplarıyla filtrelenerek alınır. §5–8'deki karşılaştırmalar bu eğitim
+  verisiyle yapılır.
+- §9, Tablo 36 için yalnızca varsa Ramazan'ın sonuç kaydını okur. Model ayarlarını ve eşikleri
+  sabit kararlarla karşılaştırır. Veri izinin biçimini kontrol eder ve yerel başlangıç kaydı
+  varsa iki kaydı karşılaştırır. Ham veriden yeni bir iz hesaplamaz.
+- §10'daki ölçüm kodu normal çalıştırmada devreye girmez. Ortak onaydan sonra yapılacak çağrı,
+  veri izini hesaplarken 12 girdiyi, hedefi ve ayrım bilgisini tüm satırlar için kullanır.
+  Bu çağrı eski bir sonucu doğrularken de veriyi okur. Geçerli bir sonuç varsa model yeniden
+  eğitilmez ve yeni tahmin üretilmez.
+- [Kayıt kontrolleri](ramazan_modelleme_kontrolu.md) yapay sonuçlarla sınandı. Bu kontroller,
+  önceki denemelerin aşağıda açıklanan olası etkilerini ortadan kaldırmaz.
 
 ## İlk denetimin sonucu
 
