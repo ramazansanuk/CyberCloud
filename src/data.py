@@ -2,7 +2,7 @@
 
 Ana analiz (karar 02.12.2026): 14 model özniteliğine göre tekilleştirme. Etiketi çelişen öznitelik
 gruplarında iki etiket de korunur, yani her (öznitelikler, sus) birleşimi bir satırdır; keyfi etiket seçilmez.
-Tekilleştirilmemiş veri (`full.parquet`) duyarlılık analizi için saklanır. Ham CSV'ler değiştirilmez.
+Tekilleştirilmemiş veri (`full.parquet`) tekrar sıklığını ve sunucu dağılımını betimlemek için saklanır. Ham CSV'ler değiştirilmez.
 """
 
 from __future__ import annotations
