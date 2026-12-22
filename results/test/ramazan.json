@@ -1,0 +1,1440 @@
+{
+  "test_satir": 8843,
+  "test_pozitif_orani": 0.09996607486147235,
+  "gorulmus_orani": 0.9182404161483659,
+  "gorulmus_satir": 8120,
+  "gorulmus_pozitif_orani": 0.057019704433497534,
+  "gorulmemis_satir": 723,
+  "gorulmemis_pozitif_orani": 0.5822959889349931,
+  "modeller": {
+    "kukla": {
+      "esik": 0.5,
+      "egitim_suresi_sn": 0.0012686997652053833,
+      "tum": {
+        "pr_auc": 0.09996607486147235,
+        "f1": 0.0,
+        "recall": 0.0,
+        "precision": 0.0,
+        "accuracy": 0.9000339251385276
+      },
+      "gorulmus": {
+        "pr_auc": 0.057019704433497534,
+        "f1": 0.0,
+        "recall": 0.0,
+        "precision": 0.0,
+        "accuracy": 0.9429802955665024
+      },
+      "gorulmemis": {
+        "pr_auc": 0.5822959889349931,
+        "f1": 0.0,
+        "recall": 0.0,
+        "precision": 0.0,
+        "accuracy": 0.41770401106500693
+      },
+      "karisiklik_matrisi": [
+        [
+          7959,
+          0
+        ],
+        [
+          884,
+          0
+        ]
+      ]
+    },
+    "dt": {
+      "esik": 0.8182343870470317,
+      "egitim_suresi_sn": 1.261502000503242,
+      "tum": {
+        "pr_auc": 0.9234936442331795,
+        "f1": 0.9098408956982911,
+        "recall": 0.8733031674208145,
+        "precision": 0.949569495694957,
+        "accuracy": 0.982698179350899
+      },
+      "gorulmus": {
+        "pr_auc": 0.8342906810673548,
+        "f1": 0.8595438175270108,
+        "recall": 0.7732181425485961,
+        "precision": 0.9675675675675676,
+        "accuracy": 0.9855911330049261
+      },
+      "gorulmemis": {
+        "pr_auc": 0.9951299924468241,
+        "f1": 0.9583333333333334,
+        "recall": 0.9833729216152018,
+        "precision": 0.9345372460496614,
+        "accuracy": 0.950207468879668
+      },
+      "karisiklik_matrisi": [
+        [
+          7918,
+          41
+        ],
+        [
+          112,
+          772
+        ]
+      ]
+    },
+    "knn": {
+      "esik": 0.32432432432432434,
+      "egitim_suresi_sn": 1.3402583999559283,
+      "tum": {
+        "pr_auc": 0.9106620549664904,
+        "f1": 0.8183760683760684,
+        "recall": 0.8665158371040724,
+        "precision": 0.7753036437246964,
+        "accuracy": 0.9615515096686644
+      },
+      "gorulmus": {
+        "pr_auc": 0.8352275648593219,
+        "f1": 0.712890625,
+        "recall": 0.7883369330453563,
+        "precision": 0.6506238859180036,
+        "accuracy": 0.9637931034482758
+      },
+      "gorulmemis": {
+        "pr_auc": 0.9845954449270392,
+        "f1": 0.9457547169811321,
+        "recall": 0.9524940617577197,
+        "precision": 0.9391100702576113,
+        "accuracy": 0.9363762102351314
+      },
+      "karisiklik_matrisi": [
+        [
+          7737,
+          222
+        ],
+        [
+          118,
+          766
+        ]
+      ]
+    },
+    "hgb": {
+      "esik": 0.8912483971446833,
+      "egitim_suresi_sn": 2.3396721994504333,
+      "tum": {
+        "pr_auc": 0.9357860430112411,
+        "f1": 0.9137418203450327,
+        "recall": 0.8687782805429864,
+        "precision": 0.9636135508155583,
+        "accuracy": 0.9836028497116364
+      },
+      "gorulmus": {
+        "pr_auc": 0.862613756282317,
+        "f1": 0.864406779661017,
+        "recall": 0.7710583153347732,
+        "precision": 0.9834710743801653,
+        "accuracy": 0.9862068965517241
+      },
+      "gorulmemis": {
+        "pr_auc": 0.9965474830214577,
+        "f1": 0.9614035087719298,
+        "recall": 0.9762470308788599,
+        "precision": 0.9470046082949308,
+        "accuracy": 0.9543568464730291
+      },
+      "karisiklik_matrisi": [
+        [
+          7930,
+          29
+        ],
+        [
+          116,
+          768
+        ]
+      ]
+    },
+    "adaboost": {
+      "esik": 0.46938823286771114,
+      "egitim_suresi_sn": 2.178011500276625,
+      "tum": {
+        "pr_auc": 0.8871054414861733,
+        "f1": 0.9036427732079906,
+        "recall": 0.8699095022624435,
+        "precision": 0.9400977995110025,
+        "accuracy": 0.9814542576048852
+      },
+      "gorulmus": {
+        "pr_auc": 0.7929413972411407,
+        "f1": 0.8554360812425329,
+        "recall": 0.7732181425485961,
+        "precision": 0.9572192513368984,
+        "accuracy": 0.9850985221674877
+      },
+      "gorulmemis": {
+        "pr_auc": 0.9841033134071934,
+        "f1": 0.9502890173410404,
+        "recall": 0.9762470308788599,
+        "precision": 0.9256756756756757,
+        "accuracy": 0.9405255878284924
+      },
+      "karisiklik_matrisi": [
+        [
+          7910,
+          49
+        ],
+        [
+          115,
+          769
+        ]
+      ]
+    }
+  },
+  "tarih": "2026-12-22T20:47:54+03:00",
+  "yapilandirma": {
+    "ayrim_sha256": "ac279649ceda185d04496245cee9112033a85d0c9223f8d6fbd0d1098921ac0f",
+    "veri_sha256": "450a122963f924f888b01eba67b7b350dee6c10c532e97412173598b36b341b4",
+    "girdiler": [
+      "userId",
+      "mountNamespace",
+      "processName",
+      "eventId",
+      "argsNum",
+      "returnValue",
+      "stackDepth",
+      "returnSign",
+      "isOSProcess",
+      "isOSParent",
+      "isSystemUser",
+      "isDefaultMount"
+    ],
+    "pipeline": {
+      "kukla": {
+        "sinif": "sklearn.dummy.DummyClassifier",
+        "ayarlar": {
+          "constant": null,
+          "random_state": null,
+          "strategy": "most_frequent"
+        }
+      },
+      "dt": {
+        "sinif": "sklearn.pipeline.Pipeline",
+        "ayarlar": {
+          "memory": null,
+          "steps": [
+            [
+              "hazirlik",
+              {
+                "sinif": "sklearn.pipeline.Pipeline",
+                "ayarlar": {
+                  "memory": null,
+                  "steps": [
+                    [
+                      "on_isleme",
+                      {
+                        "sinif": "sklearn.compose._column_transformer.ColumnTransformer",
+                        "ayarlar": {
+                          "n_jobs": null,
+                          "remainder": "drop",
+                          "sparse_threshold": 0.0,
+                          "transformer_weights": null,
+                          "transformers": [
+                            [
+                              "kategorik",
+                              {
+                                "sinif": "sklearn.preprocessing._encoders.OneHotEncoder",
+                                "ayarlar": {
+                                  "categories": "auto",
+                                  "drop": null,
+                                  "dtype": "numpy.float64",
+                                  "feature_name_combiner": "concat",
+                                  "handle_unknown": "infrequent_if_exist",
+                                  "max_categories": null,
+                                  "min_frequency": 20,
+                                  "sparse_output": false
+                                }
+                              },
+                              [
+                                "userId",
+                                "mountNamespace",
+                                "processName",
+                                "eventId",
+                                "returnSign"
+                              ]
+                            ],
+                            [
+                              "returnValue",
+                              {
+                                "sinif": "sklearn.pipeline.Pipeline",
+                                "ayarlar": {
+                                  "memory": null,
+                                  "steps": [
+                                    [
+                                      "log",
+                                      {
+                                        "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                        "ayarlar": {
+                                          "accept_sparse": false,
+                                          "check_inverse": true,
+                                          "feature_names_out": "one-to-one",
+                                          "func": "src.features._signed_log1p",
+                                          "inv_kw_args": null,
+                                          "inverse_func": null,
+                                          "kw_args": null,
+                                          "validate": false
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "olcek",
+                                      {
+                                        "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                        "ayarlar": {
+                                          "copy": true,
+                                          "with_mean": true,
+                                          "with_std": true
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "transform_input": null,
+                                  "verbose": false
+                                }
+                              },
+                              [
+                                "returnValue"
+                              ]
+                            ],
+                            [
+                              "stackDepth",
+                              {
+                                "sinif": "sklearn.pipeline.Pipeline",
+                                "ayarlar": {
+                                  "memory": null,
+                                  "steps": [
+                                    [
+                                      "log",
+                                      {
+                                        "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                        "ayarlar": {
+                                          "accept_sparse": false,
+                                          "check_inverse": true,
+                                          "feature_names_out": "one-to-one",
+                                          "func": "numpy.log1p",
+                                          "inv_kw_args": null,
+                                          "inverse_func": null,
+                                          "kw_args": null,
+                                          "validate": false
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "olcek",
+                                      {
+                                        "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                        "ayarlar": {
+                                          "copy": true,
+                                          "with_mean": true,
+                                          "with_std": true
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "transform_input": null,
+                                  "verbose": false
+                                }
+                              },
+                              [
+                                "stackDepth"
+                              ]
+                            ],
+                            [
+                              "argsNum",
+                              {
+                                "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                "ayarlar": {
+                                  "copy": true,
+                                  "with_mean": true,
+                                  "with_std": true
+                                }
+                              },
+                              [
+                                "argsNum"
+                              ]
+                            ],
+                            [
+                              "ikili",
+                              "passthrough",
+                              [
+                                "isOSProcess",
+                                "isOSParent",
+                                "isSystemUser",
+                                "isDefaultMount"
+                              ]
+                            ]
+                          ],
+                          "verbose": false,
+                          "verbose_feature_names_out": true
+                        }
+                      }
+                    ],
+                    [
+                      "secim",
+                      {
+                        "sinif": "src.selection.MISelector",
+                        "ayarlar": {
+                          "k": 50,
+                          "n_neighbors": 3,
+                          "random_state": 42
+                        }
+                      }
+                    ]
+                  ],
+                  "transform_input": null,
+                  "verbose": false
+                }
+              }
+            ],
+            [
+              "agac",
+              {
+                "sinif": "sklearn.tree._classes.DecisionTreeClassifier",
+                "ayarlar": {
+                  "ccp_alpha": 0.0,
+                  "class_weight": "balanced",
+                  "criterion": "gini",
+                  "max_depth": null,
+                  "max_features": null,
+                  "max_leaf_nodes": null,
+                  "min_impurity_decrease": 0.0,
+                  "min_samples_leaf": 5,
+                  "min_samples_split": 2,
+                  "min_weight_fraction_leaf": 0.0,
+                  "monotonic_cst": null,
+                  "random_state": 42,
+                  "splitter": "best"
+                }
+              }
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        }
+      },
+      "knn": {
+        "sinif": "sklearn.pipeline.Pipeline",
+        "ayarlar": {
+          "memory": null,
+          "steps": [
+            [
+              "hazirlik",
+              {
+                "sinif": "sklearn.pipeline.Pipeline",
+                "ayarlar": {
+                  "memory": null,
+                  "steps": [
+                    [
+                      "on_isleme",
+                      {
+                        "sinif": "sklearn.compose._column_transformer.ColumnTransformer",
+                        "ayarlar": {
+                          "n_jobs": null,
+                          "remainder": "drop",
+                          "sparse_threshold": 0.0,
+                          "transformer_weights": null,
+                          "transformers": [
+                            [
+                              "kategorik",
+                              {
+                                "sinif": "sklearn.preprocessing._encoders.OneHotEncoder",
+                                "ayarlar": {
+                                  "categories": "auto",
+                                  "drop": null,
+                                  "dtype": "numpy.float64",
+                                  "feature_name_combiner": "concat",
+                                  "handle_unknown": "infrequent_if_exist",
+                                  "max_categories": null,
+                                  "min_frequency": 20,
+                                  "sparse_output": false
+                                }
+                              },
+                              [
+                                "userId",
+                                "mountNamespace",
+                                "processName",
+                                "eventId",
+                                "returnSign"
+                              ]
+                            ],
+                            [
+                              "returnValue",
+                              {
+                                "sinif": "sklearn.pipeline.Pipeline",
+                                "ayarlar": {
+                                  "memory": null,
+                                  "steps": [
+                                    [
+                                      "log",
+                                      {
+                                        "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                        "ayarlar": {
+                                          "accept_sparse": false,
+                                          "check_inverse": true,
+                                          "feature_names_out": "one-to-one",
+                                          "func": "src.features._signed_log1p",
+                                          "inv_kw_args": null,
+                                          "inverse_func": null,
+                                          "kw_args": null,
+                                          "validate": false
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "olcek",
+                                      {
+                                        "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                        "ayarlar": {
+                                          "copy": true,
+                                          "with_mean": true,
+                                          "with_std": true
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "transform_input": null,
+                                  "verbose": false
+                                }
+                              },
+                              [
+                                "returnValue"
+                              ]
+                            ],
+                            [
+                              "stackDepth",
+                              {
+                                "sinif": "sklearn.pipeline.Pipeline",
+                                "ayarlar": {
+                                  "memory": null,
+                                  "steps": [
+                                    [
+                                      "log",
+                                      {
+                                        "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                        "ayarlar": {
+                                          "accept_sparse": false,
+                                          "check_inverse": true,
+                                          "feature_names_out": "one-to-one",
+                                          "func": "numpy.log1p",
+                                          "inv_kw_args": null,
+                                          "inverse_func": null,
+                                          "kw_args": null,
+                                          "validate": false
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "olcek",
+                                      {
+                                        "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                        "ayarlar": {
+                                          "copy": true,
+                                          "with_mean": true,
+                                          "with_std": true
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "transform_input": null,
+                                  "verbose": false
+                                }
+                              },
+                              [
+                                "stackDepth"
+                              ]
+                            ],
+                            [
+                              "argsNum",
+                              {
+                                "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                "ayarlar": {
+                                  "copy": true,
+                                  "with_mean": true,
+                                  "with_std": true
+                                }
+                              },
+                              [
+                                "argsNum"
+                              ]
+                            ],
+                            [
+                              "ikili",
+                              "passthrough",
+                              [
+                                "isOSProcess",
+                                "isOSParent",
+                                "isSystemUser",
+                                "isDefaultMount"
+                              ]
+                            ]
+                          ],
+                          "verbose": false,
+                          "verbose_feature_names_out": true
+                        }
+                      }
+                    ],
+                    [
+                      "secim",
+                      {
+                        "sinif": "src.selection.MISelector",
+                        "ayarlar": {
+                          "k": 50,
+                          "n_neighbors": 3,
+                          "random_state": 42
+                        }
+                      }
+                    ]
+                  ],
+                  "transform_input": null,
+                  "verbose": false
+                }
+              }
+            ],
+            [
+              "knn",
+              {
+                "sinif": "src.knn.RepeatedQueryKNN",
+                "ayarlar": {
+                  "algorithm": "kd_tree",
+                  "leaf_size": 30,
+                  "metric": "euclidean",
+                  "metric_params": null,
+                  "n_jobs": 1,
+                  "n_neighbors": 61,
+                  "p": 2,
+                  "weights": "distance"
+                }
+              }
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        }
+      },
+      "hgb": {
+        "sinif": "sklearn.pipeline.Pipeline",
+        "ayarlar": {
+          "memory": null,
+          "steps": [
+            [
+              "hazirlik",
+              {
+                "sinif": "sklearn.pipeline.Pipeline",
+                "ayarlar": {
+                  "memory": null,
+                  "steps": [
+                    [
+                      "on_isleme",
+                      {
+                        "sinif": "sklearn.compose._column_transformer.ColumnTransformer",
+                        "ayarlar": {
+                          "n_jobs": null,
+                          "remainder": "drop",
+                          "sparse_threshold": 0.0,
+                          "transformer_weights": null,
+                          "transformers": [
+                            [
+                              "kategorik",
+                              {
+                                "sinif": "sklearn.preprocessing._encoders.OneHotEncoder",
+                                "ayarlar": {
+                                  "categories": "auto",
+                                  "drop": null,
+                                  "dtype": "numpy.float64",
+                                  "feature_name_combiner": "concat",
+                                  "handle_unknown": "infrequent_if_exist",
+                                  "max_categories": null,
+                                  "min_frequency": 20,
+                                  "sparse_output": false
+                                }
+                              },
+                              [
+                                "userId",
+                                "mountNamespace",
+                                "processName",
+                                "eventId",
+                                "returnSign"
+                              ]
+                            ],
+                            [
+                              "returnValue",
+                              {
+                                "sinif": "sklearn.pipeline.Pipeline",
+                                "ayarlar": {
+                                  "memory": null,
+                                  "steps": [
+                                    [
+                                      "log",
+                                      {
+                                        "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                        "ayarlar": {
+                                          "accept_sparse": false,
+                                          "check_inverse": true,
+                                          "feature_names_out": "one-to-one",
+                                          "func": "src.features._signed_log1p",
+                                          "inv_kw_args": null,
+                                          "inverse_func": null,
+                                          "kw_args": null,
+                                          "validate": false
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "olcek",
+                                      {
+                                        "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                        "ayarlar": {
+                                          "copy": true,
+                                          "with_mean": true,
+                                          "with_std": true
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "transform_input": null,
+                                  "verbose": false
+                                }
+                              },
+                              [
+                                "returnValue"
+                              ]
+                            ],
+                            [
+                              "stackDepth",
+                              {
+                                "sinif": "sklearn.pipeline.Pipeline",
+                                "ayarlar": {
+                                  "memory": null,
+                                  "steps": [
+                                    [
+                                      "log",
+                                      {
+                                        "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                        "ayarlar": {
+                                          "accept_sparse": false,
+                                          "check_inverse": true,
+                                          "feature_names_out": "one-to-one",
+                                          "func": "numpy.log1p",
+                                          "inv_kw_args": null,
+                                          "inverse_func": null,
+                                          "kw_args": null,
+                                          "validate": false
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "olcek",
+                                      {
+                                        "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                        "ayarlar": {
+                                          "copy": true,
+                                          "with_mean": true,
+                                          "with_std": true
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "transform_input": null,
+                                  "verbose": false
+                                }
+                              },
+                              [
+                                "stackDepth"
+                              ]
+                            ],
+                            [
+                              "argsNum",
+                              {
+                                "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                "ayarlar": {
+                                  "copy": true,
+                                  "with_mean": true,
+                                  "with_std": true
+                                }
+                              },
+                              [
+                                "argsNum"
+                              ]
+                            ],
+                            [
+                              "ikili",
+                              "passthrough",
+                              [
+                                "isOSProcess",
+                                "isOSParent",
+                                "isSystemUser",
+                                "isDefaultMount"
+                              ]
+                            ]
+                          ],
+                          "verbose": false,
+                          "verbose_feature_names_out": true
+                        }
+                      }
+                    ],
+                    [
+                      "secim",
+                      "passthrough"
+                    ]
+                  ],
+                  "transform_input": null,
+                  "verbose": false
+                }
+              }
+            ],
+            [
+              "hgb",
+              {
+                "sinif": "sklearn.ensemble._hist_gradient_boosting.gradient_boosting.HistGradientBoostingClassifier",
+                "ayarlar": {
+                  "categorical_features": null,
+                  "class_weight": "balanced",
+                  "early_stopping": false,
+                  "interaction_cst": null,
+                  "l2_regularization": 0.0,
+                  "learning_rate": 0.1,
+                  "loss": "log_loss",
+                  "max_bins": 255,
+                  "max_depth": null,
+                  "max_features": 1.0,
+                  "max_iter": 200,
+                  "max_leaf_nodes": 7,
+                  "min_samples_leaf": 20,
+                  "monotonic_cst": null,
+                  "n_iter_no_change": 10,
+                  "random_state": 42,
+                  "scoring": "loss",
+                  "tol": 1e-07,
+                  "validation_fraction": 0.1,
+                  "verbose": 0,
+                  "warm_start": false
+                }
+              }
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        }
+      },
+      "adaboost": {
+        "sinif": "sklearn.pipeline.Pipeline",
+        "ayarlar": {
+          "memory": null,
+          "steps": [
+            [
+              "hazirlik",
+              {
+                "sinif": "sklearn.pipeline.Pipeline",
+                "ayarlar": {
+                  "memory": null,
+                  "steps": [
+                    [
+                      "on_isleme",
+                      {
+                        "sinif": "sklearn.compose._column_transformer.ColumnTransformer",
+                        "ayarlar": {
+                          "n_jobs": null,
+                          "remainder": "drop",
+                          "sparse_threshold": 0.0,
+                          "transformer_weights": null,
+                          "transformers": [
+                            [
+                              "kategorik",
+                              {
+                                "sinif": "sklearn.preprocessing._encoders.OneHotEncoder",
+                                "ayarlar": {
+                                  "categories": "auto",
+                                  "drop": null,
+                                  "dtype": "numpy.float64",
+                                  "feature_name_combiner": "concat",
+                                  "handle_unknown": "infrequent_if_exist",
+                                  "max_categories": null,
+                                  "min_frequency": 20,
+                                  "sparse_output": false
+                                }
+                              },
+                              [
+                                "userId",
+                                "mountNamespace",
+                                "processName",
+                                "eventId",
+                                "returnSign"
+                              ]
+                            ],
+                            [
+                              "returnValue",
+                              {
+                                "sinif": "sklearn.pipeline.Pipeline",
+                                "ayarlar": {
+                                  "memory": null,
+                                  "steps": [
+                                    [
+                                      "log",
+                                      {
+                                        "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                        "ayarlar": {
+                                          "accept_sparse": false,
+                                          "check_inverse": true,
+                                          "feature_names_out": "one-to-one",
+                                          "func": "src.features._signed_log1p",
+                                          "inv_kw_args": null,
+                                          "inverse_func": null,
+                                          "kw_args": null,
+                                          "validate": false
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "olcek",
+                                      {
+                                        "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                        "ayarlar": {
+                                          "copy": true,
+                                          "with_mean": true,
+                                          "with_std": true
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "transform_input": null,
+                                  "verbose": false
+                                }
+                              },
+                              [
+                                "returnValue"
+                              ]
+                            ],
+                            [
+                              "stackDepth",
+                              {
+                                "sinif": "sklearn.pipeline.Pipeline",
+                                "ayarlar": {
+                                  "memory": null,
+                                  "steps": [
+                                    [
+                                      "log",
+                                      {
+                                        "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                        "ayarlar": {
+                                          "accept_sparse": false,
+                                          "check_inverse": true,
+                                          "feature_names_out": "one-to-one",
+                                          "func": "numpy.log1p",
+                                          "inv_kw_args": null,
+                                          "inverse_func": null,
+                                          "kw_args": null,
+                                          "validate": false
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "olcek",
+                                      {
+                                        "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                        "ayarlar": {
+                                          "copy": true,
+                                          "with_mean": true,
+                                          "with_std": true
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "transform_input": null,
+                                  "verbose": false
+                                }
+                              },
+                              [
+                                "stackDepth"
+                              ]
+                            ],
+                            [
+                              "argsNum",
+                              {
+                                "sinif": "sklearn.preprocessing._data.StandardScaler",
+                                "ayarlar": {
+                                  "copy": true,
+                                  "with_mean": true,
+                                  "with_std": true
+                                }
+                              },
+                              [
+                                "argsNum"
+                              ]
+                            ],
+                            [
+                              "ikili",
+                              "passthrough",
+                              [
+                                "isOSProcess",
+                                "isOSParent",
+                                "isSystemUser",
+                                "isDefaultMount"
+                              ]
+                            ]
+                          ],
+                          "verbose": false,
+                          "verbose_feature_names_out": true
+                        }
+                      }
+                    ],
+                    [
+                      "secim",
+                      {
+                        "sinif": "src.selection.MISelector",
+                        "ayarlar": {
+                          "k": 50,
+                          "n_neighbors": 3,
+                          "random_state": 42
+                        }
+                      }
+                    ]
+                  ],
+                  "transform_input": null,
+                  "verbose": false
+                }
+              }
+            ],
+            [
+              "seyrek",
+              {
+                "sinif": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                "ayarlar": {
+                  "accept_sparse": false,
+                  "check_inverse": true,
+                  "feature_names_out": null,
+                  "func": "scipy.sparse._csr.csr_matrix",
+                  "inv_kw_args": null,
+                  "inverse_func": null,
+                  "kw_args": null,
+                  "validate": false
+                }
+              }
+            ],
+            [
+              "ada",
+              {
+                "sinif": "src.adaboost.BalancedAdaBoostClassifier",
+                "ayarlar": {
+                  "estimator": {
+                    "sinif": "sklearn.tree._classes.DecisionTreeClassifier",
+                    "ayarlar": {
+                      "ccp_alpha": 0.0,
+                      "class_weight": null,
+                      "criterion": "gini",
+                      "max_depth": 2,
+                      "max_features": null,
+                      "max_leaf_nodes": null,
+                      "min_impurity_decrease": 0.0,
+                      "min_samples_leaf": 1,
+                      "min_samples_split": 2,
+                      "min_weight_fraction_leaf": 0.0,
+                      "monotonic_cst": null,
+                      "random_state": 42,
+                      "splitter": "best"
+                    }
+                  },
+                  "learning_rate": 1.0,
+                  "n_estimators": 60,
+                  "random_state": 42
+                }
+              }
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        }
+      }
+    },
+    "ayarlar": {
+      "dt": {
+        "max_depth": null,
+        "min_samples_leaf": 5,
+        "criterion": "gini",
+        "class_weight": "balanced",
+        "random_state": 42,
+        "feature_selection": {
+          "method": "mutual_info_classif",
+          "selected_columns": [
+            "kategorik__userId_0",
+            "kategorik__userId_109",
+            "kategorik__userId_1000",
+            "kategorik__userId_1001",
+            "kategorik__mountNamespace_4026531840",
+            "kategorik__mountNamespace_4026532217",
+            "kategorik__processName_(sd-executor)",
+            "kategorik__processName_(time-dir)",
+            "kategorik__processName_(ystemctl)",
+            "kategorik__processName_30-systemd-envi",
+            "kategorik__processName_amazon-ssm-agen",
+            "kategorik__processName_awk",
+            "kategorik__processName_bash",
+            "kategorik__processName_cat",
+            "kategorik__processName_cron",
+            "kategorik__processName_cut",
+            "kategorik__processName_date",
+            "kategorik__processName_grep",
+            "kategorik__processName_landscape-sysin",
+            "kategorik__processName_mv",
+            "kategorik__processName_passwd",
+            "kategorik__processName_ps",
+            "kategorik__processName_rm",
+            "kategorik__processName_run-parts",
+            "kategorik__processName_sh",
+            "kategorik__processName_sleep",
+            "kategorik__processName_sshd",
+            "kategorik__processName_systemctl",
+            "kategorik__processName_systemd",
+            "kategorik__processName_systemd-tmpfile",
+            "kategorik__processName_systemd-udevd",
+            "kategorik__processName_systemd-user-ru",
+            "kategorik__processName_tar",
+            "kategorik__processName_tsm",
+            "kategorik__processName_uname",
+            "kategorik__processName_infrequent_sklearn",
+            "kategorik__eventId_6",
+            "kategorik__eventId_33",
+            "kategorik__eventId_41",
+            "kategorik__eventId_56",
+            "kategorik__eventId_157",
+            "kategorik__eventId_257",
+            "kategorik__eventId_1003",
+            "kategorik__returnSign_-1",
+            "kategorik__returnSign_1",
+            "returnValue__returnValue",
+            "stackDepth__stackDepth",
+            "argsNum__argsNum",
+            "ikili__isSystemUser",
+            "ikili__isDefaultMount"
+          ],
+          "represented_features": [
+            "userId",
+            "mountNamespace",
+            "processName",
+            "eventId",
+            "argsNum",
+            "returnValue",
+            "stackDepth",
+            "returnSign",
+            "isSystemUser",
+            "isDefaultMount"
+          ],
+          "k": 50,
+          "n_neighbors": 3,
+          "random_state": 42,
+          "tie_break": "column_name"
+        }
+      },
+      "knn": {
+        "n_neighbors": 61,
+        "weights": "distance",
+        "algorithm": "kd_tree",
+        "metric": "euclidean",
+        "n_jobs": 1,
+        "feature_selection": {
+          "method": "mutual_info_classif",
+          "selected_columns": [
+            "kategorik__userId_0",
+            "kategorik__userId_109",
+            "kategorik__userId_1000",
+            "kategorik__userId_1001",
+            "kategorik__mountNamespace_4026531840",
+            "kategorik__mountNamespace_4026532217",
+            "kategorik__processName_(sd-executor)",
+            "kategorik__processName_(time-dir)",
+            "kategorik__processName_(ystemctl)",
+            "kategorik__processName_30-systemd-envi",
+            "kategorik__processName_amazon-ssm-agen",
+            "kategorik__processName_awk",
+            "kategorik__processName_bash",
+            "kategorik__processName_cat",
+            "kategorik__processName_cron",
+            "kategorik__processName_cut",
+            "kategorik__processName_date",
+            "kategorik__processName_grep",
+            "kategorik__processName_landscape-sysin",
+            "kategorik__processName_mv",
+            "kategorik__processName_passwd",
+            "kategorik__processName_ps",
+            "kategorik__processName_rm",
+            "kategorik__processName_run-parts",
+            "kategorik__processName_sh",
+            "kategorik__processName_sleep",
+            "kategorik__processName_sshd",
+            "kategorik__processName_systemctl",
+            "kategorik__processName_systemd",
+            "kategorik__processName_systemd-tmpfile",
+            "kategorik__processName_systemd-udevd",
+            "kategorik__processName_systemd-user-ru",
+            "kategorik__processName_tar",
+            "kategorik__processName_tsm",
+            "kategorik__processName_uname",
+            "kategorik__processName_infrequent_sklearn",
+            "kategorik__eventId_6",
+            "kategorik__eventId_33",
+            "kategorik__eventId_41",
+            "kategorik__eventId_56",
+            "kategorik__eventId_157",
+            "kategorik__eventId_257",
+            "kategorik__eventId_1003",
+            "kategorik__returnSign_-1",
+            "kategorik__returnSign_1",
+            "returnValue__returnValue",
+            "stackDepth__stackDepth",
+            "argsNum__argsNum",
+            "ikili__isSystemUser",
+            "ikili__isDefaultMount"
+          ],
+          "represented_features": [
+            "userId",
+            "mountNamespace",
+            "processName",
+            "eventId",
+            "argsNum",
+            "returnValue",
+            "stackDepth",
+            "returnSign",
+            "isSystemUser",
+            "isDefaultMount"
+          ],
+          "k": 50,
+          "n_neighbors": 3,
+          "random_state": 42,
+          "tie_break": "column_name"
+        }
+      },
+      "hgb": {
+        "loss": "log_loss",
+        "class_weight": "balanced",
+        "categorical_features": null,
+        "early_stopping": false,
+        "random_state": 42,
+        "learning_rate": 0.1,
+        "max_iter": 200,
+        "max_leaf_nodes": 7,
+        "feature_selection": {
+          "method": "none",
+          "selected_columns": [
+            "kategorik__userId_0",
+            "kategorik__userId_100",
+            "kategorik__userId_101",
+            "kategorik__userId_102",
+            "kategorik__userId_103",
+            "kategorik__userId_109",
+            "kategorik__userId_1000",
+            "kategorik__userId_1001",
+            "kategorik__mountNamespace_4026531840",
+            "kategorik__mountNamespace_4026532217",
+            "kategorik__mountNamespace_4026532229",
+            "kategorik__mountNamespace_4026532231",
+            "kategorik__mountNamespace_4026532232",
+            "kategorik__mountNamespace_4026532288",
+            "kategorik__processName_(sd-executor)",
+            "kategorik__processName_(sd-sync)",
+            "kategorik__processName_(systemd)",
+            "kategorik__processName_(time-dir)",
+            "kategorik__processName_(tmpfiles)",
+            "kategorik__processName_(ystemctl)",
+            "kategorik__processName_00-header",
+            "kategorik__processName_30-systemd-envi",
+            "kategorik__processName_50-landscape-sy",
+            "kategorik__processName_50-motd-news",
+            "kategorik__processName_90-updates-avai",
+            "kategorik__processName_91-release-upgr",
+            "kategorik__processName_amazon-ssm-agen",
+            "kategorik__processName_apt-config",
+            "kategorik__processName_awk",
+            "kategorik__processName_bash",
+            "kategorik__processName_cat",
+            "kategorik__processName_cron",
+            "kategorik__processName_cut",
+            "kategorik__processName_date",
+            "kategorik__processName_dbus-daemon",
+            "kategorik__processName_dpkg",
+            "kategorik__processName_grep",
+            "kategorik__processName_hwe-support-sta",
+            "kategorik__processName_kworker/dying",
+            "kategorik__processName_landscape-sysin",
+            "kategorik__processName_lsb_release",
+            "kategorik__processName_mv",
+            "kategorik__processName_passwd",
+            "kategorik__processName_poweroff",
+            "kategorik__processName_ps",
+            "kategorik__processName_release-upgrade",
+            "kategorik__processName_rm",
+            "kategorik__processName_run-parts",
+            "kategorik__processName_sh",
+            "kategorik__processName_sleep",
+            "kategorik__processName_snapd",
+            "kategorik__processName_sshd",
+            "kategorik__processName_ssm-agent-worke",
+            "kategorik__processName_systemctl",
+            "kategorik__processName_systemd",
+            "kategorik__processName_systemd-journal",
+            "kategorik__processName_systemd-logind",
+            "kategorik__processName_systemd-network",
+            "kategorik__processName_systemd-resolve",
+            "kategorik__processName_systemd-timesyn",
+            "kategorik__processName_systemd-tmpfile",
+            "kategorik__processName_systemd-udevd",
+            "kategorik__processName_systemd-user-ru",
+            "kategorik__processName_tar",
+            "kategorik__processName_tsm",
+            "kategorik__processName_uname",
+            "kategorik__processName_update-motd-fsc",
+            "kategorik__processName_update-motd-hwe",
+            "kategorik__processName_infrequent_sklearn",
+            "kategorik__eventId_3",
+            "kategorik__eventId_4",
+            "kategorik__eventId_5",
+            "kategorik__eventId_6",
+            "kategorik__eventId_21",
+            "kategorik__eventId_32",
+            "kategorik__eventId_33",
+            "kategorik__eventId_41",
+            "kategorik__eventId_42",
+            "kategorik__eventId_49",
+            "kategorik__eventId_51",
+            "kategorik__eventId_56",
+            "kategorik__eventId_59",
+            "kategorik__eventId_62",
+            "kategorik__eventId_87",
+            "kategorik__eventId_91",
+            "kategorik__eventId_105",
+            "kategorik__eventId_106",
+            "kategorik__eventId_157",
+            "kategorik__eventId_217",
+            "kategorik__eventId_257",
+            "kategorik__eventId_263",
+            "kategorik__eventId_288",
+            "kategorik__eventId_292",
+            "kategorik__eventId_1003",
+            "kategorik__eventId_1004",
+            "kategorik__eventId_1005",
+            "kategorik__eventId_1006",
+            "kategorik__eventId_1010",
+            "kategorik__eventId_infrequent_sklearn",
+            "kategorik__returnSign_-1",
+            "kategorik__returnSign_0",
+            "kategorik__returnSign_1",
+            "returnValue__returnValue",
+            "stackDepth__stackDepth",
+            "argsNum__argsNum",
+            "ikili__isOSProcess",
+            "ikili__isOSParent",
+            "ikili__isSystemUser",
+            "ikili__isDefaultMount"
+          ],
+          "represented_features": [
+            "userId",
+            "mountNamespace",
+            "processName",
+            "eventId",
+            "argsNum",
+            "returnValue",
+            "stackDepth",
+            "returnSign",
+            "isOSProcess",
+            "isOSParent",
+            "isSystemUser",
+            "isDefaultMount"
+          ]
+        }
+      },
+      "adaboost": {
+        "n_estimators": 60,
+        "learning_rate": 1.0,
+        "estimator": {
+          "model": "DecisionTreeClassifier",
+          "max_depth": 2,
+          "random_state": 42
+        },
+        "random_state": 42,
+        "feature_selection": {
+          "method": "mutual_info_classif",
+          "selected_columns": [
+            "kategorik__userId_0",
+            "kategorik__userId_109",
+            "kategorik__userId_1000",
+            "kategorik__userId_1001",
+            "kategorik__mountNamespace_4026531840",
+            "kategorik__mountNamespace_4026532217",
+            "kategorik__processName_(sd-executor)",
+            "kategorik__processName_(time-dir)",
+            "kategorik__processName_(ystemctl)",
+            "kategorik__processName_30-systemd-envi",
+            "kategorik__processName_amazon-ssm-agen",
+            "kategorik__processName_awk",
+            "kategorik__processName_bash",
+            "kategorik__processName_cat",
+            "kategorik__processName_cron",
+            "kategorik__processName_cut",
+            "kategorik__processName_date",
+            "kategorik__processName_grep",
+            "kategorik__processName_landscape-sysin",
+            "kategorik__processName_mv",
+            "kategorik__processName_passwd",
+            "kategorik__processName_ps",
+            "kategorik__processName_rm",
+            "kategorik__processName_run-parts",
+            "kategorik__processName_sh",
+            "kategorik__processName_sleep",
+            "kategorik__processName_sshd",
+            "kategorik__processName_systemctl",
+            "kategorik__processName_systemd",
+            "kategorik__processName_systemd-tmpfile",
+            "kategorik__processName_systemd-udevd",
+            "kategorik__processName_systemd-user-ru",
+            "kategorik__processName_tar",
+            "kategorik__processName_tsm",
+            "kategorik__processName_uname",
+            "kategorik__processName_infrequent_sklearn",
+            "kategorik__eventId_6",
+            "kategorik__eventId_33",
+            "kategorik__eventId_41",
+            "kategorik__eventId_56",
+            "kategorik__eventId_157",
+            "kategorik__eventId_257",
+            "kategorik__eventId_1003",
+            "kategorik__returnSign_-1",
+            "kategorik__returnSign_1",
+            "returnValue__returnValue",
+            "stackDepth__stackDepth",
+            "argsNum__argsNum",
+            "ikili__isSystemUser",
+            "ikili__isDefaultMount"
+          ],
+          "represented_features": [
+            "userId",
+            "mountNamespace",
+            "processName",
+            "eventId",
+            "argsNum",
+            "returnValue",
+            "stackDepth",
+            "returnSign",
+            "isSystemUser",
+            "isDefaultMount"
+          ],
+          "k": 50,
+          "n_neighbors": 3,
+          "random_state": 42,
+          "tie_break": "column_name"
+        }
+      }
+    },
+    "son_modeller": {
+      "dt": "mi",
+      "knn": "mi",
+      "hgb": "tumu",
+      "adaboost": "mi"
+    },
+    "esikler": {
+      "dt": 0.8182343870470317,
+      "knn": 0.32432432432432434,
+      "hgb": 0.8912483971446833,
+      "adaboost": 0.46938823286771114
+    }
+  }
+}
