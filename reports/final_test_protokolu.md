@@ -164,8 +164,22 @@ ile tekrarlı eğitim duyarlılığı yalnızca eğitimdeki CV ile sınırlıdı
    kırılımlarını hesapla. Sonucu §1'deki üye dosyasına kaydet.
 4. Sonuçları gördükten sonra model, veri, eşik, ayar veya tercih değişmez. Hata ya da yarıda kalan
    işlem olursa kayıtları koru ve durumu belgele. Otomatik tekrar çalıştırma yapma.
-5. `EcenurUnlu_…_2` sadece JSON okur. Eğitim, tahmin, eşik seçimi veya yeniden test yapmaz.
+5. `EcenurUnlu_…_2` final tablosu için üye kayıtlarını okur. Eğitim, tahmin, eşik seçimi veya yeniden test yapmaz.
    Eksik kaydı açıkça gösterir. Eksik bir ölçütü sıfırla doldurmaz.
+
+### 5.1 Ramazan'ın notebook'unda hazırlık ve onay
+
+Normal çalıştırmada §10, [sabit karar kaydını](../results/ramazan_model_freeze.json) ve
+model kurucularını doğrular. §3 tamamlandıktan ve iki üye de onay verdikten sonra Ramazan
+§10.4'te tarif edilen geçici hücreyi kullanır. Başlangıçtaki `FINAL_TEST` değerini değiştirmez.
+Boş veya farklı bir yanıt çağrıyı iptal eder. Çağrı tamamlandığında veya hata verdiğinde
+test tekrar kapanır.
+
+İlk ölçümden önce `results/test/.ramazan.started.log` oluşturulur. Ölçümün çıktısı
+önce `.ramazan.pending.log` dosyasına yazılır. Kod sonucu doğruladıktan sonra
+`ramazan.json` adıyla aynı klasöre kaydeder ve geçici dosyayı kaldırır. Başlangıç kaydı yerelde kalır.
+Geçici dosya duruyorsa veya yalnız başlangıç kaydı varsa dosyaları koruyup durumu inceleyin.
+Bu yerel koruma farklı bilgisayarlardaki eşzamanlı çalıştırmaları engellemez.
 
 ## 6. Sonuçların okunması ve raporlanması
 
@@ -176,14 +190,23 @@ ile tekrarlı eğitim duyarlılığı yalnızca eğitimdeki CV ile sınırlıdı
 | Aynı modelin ayrıntıları | `per_fold`, `per_fold_selected_threshold`, `threshold`, `threshold_rule`, ham 12 sütun `features`, seçim bilgisi `params.feature_selection` |
 | `results/rf_et_timing.json` | `models.rf` ve `models.et` içinde beş süre, `mean_fit_seconds` ve `std_fit_seconds`. RF ve ET süreleri ortak tabloda bu kaynaktan alınır. |
 | `results/team_cv_selection.json` | `individual` ve `team` içinde `selected_model` ve `steps`. |
-| `results/test/ramazan.json` ve `results/test/ecenur.json` | Üye başına `tarih`, `yapilandirma`, `test_satir`, `test_pozitif_orani`, `gorulmus_orani` ve `modeller` |
+| `results/test/ramazan.json` ve `results/test/ecenur.json` | Her dosyanın ana alanları `tarih`, `yapilandirma`, `test_satir`, `test_pozitif_orani`, `gorulmus_orani`, aşağıdaki dört grup alanı ve `modeller`. |
+| Aynı dosyaların üst düzey grup alanları | `gorulmus_satir`, `gorulmemis_satir`, `gorulmus_pozitif_orani` ve `gorulmemis_pozitif_orani`. |
 
 Seçim bilgisinde yöntem, ilgili ayarlar, `selected_columns` ve `represented_features` bulunur.
 Seçilen sütun adları tüm eğitimdeki son uyumu gösterir. CV sırasında her katmanın listesi değişebilir.
 Final yapılandırması veri ve ayrım izlerini (`veri_sha256`, `ayrim_sha256`), `pipeline`, `ayarlar`,
 seçici ayarlarını, `son_modeller` ve `esikler` alanlarını kapsar. Üyelerin veri ve ayrım izleri uyuşmalıdır.
 Her modelde `esik`, `egitim_suresi_sn`, `tum`, `gorulmus`, `gorulmemis` ve `karisiklik_matrisi` beklenir.
-Bunlar hedef dosya düzenidir. Bu belge bir testin çalıştırıldığını göstermez.
+`yapilandirma.esikler` dört adayın eşiklerini içerir. Kukla modelin 0,5 eşiği kendi
+satırında tutulur. Boş grupta pozitif oranı ve bütün ölçütler, tek sınıflı grupta yalnız
+AP `null` olur.
+
+Ramazan'ın kayıt kontrolü, her grubun satır ve şüpheli sayısıyla recall ve accuracy
+değerlerinden doğru ve yanlış tahmin sayılarını çıkarır. Bu sayılar precision ve F1 ile
+tutarlı olmalı ve iki grubun toplamı genel karışıklık matrisinin her hücresini vermelidir.
+AP, skorların sırasına bağlıdır. Genel AP'yi hesaplarken iki grubun puanları ortalanmaz.
+Bu kontrollerin ayrıntıları [bireysel kontrol kaydında](ramazan_modelleme_kontrolu.md) yer alır.
 
 Her üyenin son tablosu model, kullanılan alt küme ve sütun sayısı, CV ortalama ± SS, final sonuçları ve
 eğitim süresini gösterir. Her ölçütte en iyi değeri vurgulayın. Kukla modele göre kazanımı ve eğitim ile
@@ -203,6 +226,6 @@ tek başına göstermez. Ayrıntılar [denetim kaydında](test_bagimsizligi_dene
 - Aynı en yüksek ortalamada farklı SS değerleri çıkarsa kullanılacak sınır (§2.3).
   Mevcut sonuçlarda bu durum oluşmadı.
 - İki üyenin seçimli sürüm ile 12 girdili referans arasında kullandığı kuralların karşılaştırılması (§2.1).
-- İki üyenin JSON kayıtlarında alt küme büyüklükleri, pozitif oranlar ve sürelerin aynı biçimde bulunması.
+- Her iki üyenin §6'daki alanları aynı biçimde ürettiğini örnek kayıtlarla birlikte doğrulamak.
 - Önceki taslaktaki `n_events` ağırlıklı ek gösterim ve grup bazlı bootstrap aralığı konusunda karar.
   Şimdiki ana tablo ağırlıksızdır. Bu ekler sonuçlar görüldükten sonra kararlaştırılmaz.

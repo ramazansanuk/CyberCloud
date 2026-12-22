@@ -101,15 +101,16 @@ Aşağıdaki tablo dört notebook'un çalışma planıdır. Rastgelelik kullanan
 | 2b | `EcenurUnlu_25040301008_CyberCloud_FET445_1.ipynb` | Ecenur | L1, lojistik regresyon, GaussianNB, Random Forest ve Extra Trees |
 | 3 | `EcenurUnlu_25040301008_CyberCloud_FET445_2.ipynb` | Ecenur | Yalnızca kayıtlı JSON sonuçlarını okuyarak ekip tablosunu oluşturma |
 
-**Normal çalıştırmada final test kapalı kalır** (`FINAL_TEST = False`). Hazırlık notebook'u,
-model notebook'ları ve ekip tablosu farklı aşamalarda depoya eklenir. Eksik bir sonuç dosyası varsa ilgili tablo henüz tamamlanamaz. Karşılaştırma notebook'u eksik test sonuçlarını üretmez.
+**Normal çalıştırmada final testi kapalı kalır** (`FINAL_TEST = False`). Üyeler kendi sonuçlarını
+ayrı ayrı kaydeder. Ekip notebook'u final tablosu için bu kayıtları okur ve eksik sonuçları belirtir.
 
 ### Ramazan'ın sonuçlarını yeniden üretme
 
 Depo kökünde, kurulumda seçtiğiniz Python ortamını etkinleştirin. Jupyter çekirdeğinin de
 bu ortamı kullandığını ilk hücrelerdeki sürüm tablosundan kontrol edin. Ham dosyalar ve
-`results/group_splits.parquet` hazır olmalı. Aşağıdaki komutlar notebook çıktılarını ve
-ilgili yerel sonuç dosyalarını yeniler. Komutları sırayla çalıştırın.
+`results/group_splits.parquet` hazır olmalı. Aşağıdaki komutlar notebook çıktılarını yerinde
+günceller. Ortak hazırlık, işlenmiş veriyi ve kukla model kaydını üretir. İkinci notebook
+depodaki dört model kaydını, seçim ve analiz dosyalarını doğrular. Bu altı dosyayı koruyun.
 
 ```powershell
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 notebooks/RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb
@@ -119,15 +120,22 @@ python -m unittest discover tests -v
 ```
 
 İkinci notebook'ta arama ve öznitelik önemi hesapları birkaç dakika sürebilir.
-Zaman sınırı hücre başınadır. İlk kurulumda CV kayıtlarına bağlı testler atlanabilir.
-Model notebook'u bittikten sonra testleri tekrar çalıştırın.
+Zaman sınırı hücre başınadır. Notebook önce kayıtların aynı çalışmaya ait olduğunu SHA-256
+özetleriyle denetler. Eksik dosya veya uyuşmazlık varsa durur. Önce doğru depo sürümünü,
+paketleri ve hata mesajında belirtilen dosyayı kontrol edin.
 
-- **§5–6** her algoritmanın tüm sütunlarla ve MI ile sonuçlarını `results/cv/` altında tutar.
-- **§7** dört adayın ayarlarını ve ölçütlerini doğrular. Bireysel tercih `results/ramazan_cv_selection.json` dosyasına yazılır.
-- **§8** permütasyon önemini ve hata analizini `results/ramazan_cv_analysis.json` dosyasına yazar.
-  Ek k-NN dengeleme denemesi Tablo 35'te kalır ve model seçimine katılmaz.
-- **§9** kukla model ve dört adayın ölçütlerini, sütun sayılarını ve sürelerini Tablo 36'da gösterir.
-  Test sütununda “Bekliyor” yazan satırlar henüz değerlendirilmedi.
+- **§5–6** dört modelin tüm sütunlarla ve MI ile çapraz doğrulama (ÇD) sonuçlarını yeniden
+  hesaplar ve `results/cv/` kayıtlarıyla karşılaştırır. Eğitim süreleri çalıştırmalar arasında değişebilir.
+- **§7–8** bireysel tercihi [seçim kaydıyla](results/ramazan_cv_selection.json), permütasyon
+  önemini ve hata analizini [analiz kaydıyla](results/ramazan_cv_analysis.json) karşılaştırır.
+  Tablo 35'teki ek k-NN dengeleme denemesi model seçimine katılmaz.
+- **§9** Tablo 36'da ÇD sonuçlarını gösterir. Henüz final kaydı yoksa “Bekliyor” yazar.
+  Geçerli bir `results/test/ramazan.json` varsa dört test ölçütünü ve son eğitim süresini
+  dosyadan okur. Eksik kalmış bir tur veya tutarsız kayıt varsa uyarıp durur.
+- **§10** model kurucularını, ayarları ve eşikleri [sabit kararla](results/ramazan_model_freeze.json)
+  karşılaştırır. Baştan sona çalıştırmak final ölçümünü başlatmaz. İki üye de
+  [ortak kontrol listesini](reports/final_test_protokolu.md) tamamladıktan sonra Ramazan
+  tek seferlik ölçüm için §10.4'teki ayrı onay adımını kullanır.
 
 ### Bireysel sonuçlar ve ekip tercihi
 
