@@ -113,7 +113,7 @@ girdi olması zaten sızıntı olurdu (`n_evil`, `label_conflict`).
 | `source_row` | `full.parquet` | Kaydın kendi dosyasındaki satır sırası (0'dan başlar) | Kimlik | 0–763143 | 0,00 | `int64` | 0 | Meta. Ham satırı geri bulmayı sağlar. |
 | `feature_group` | `full.parquet`, `main.parquet`, `group_splits.parquet` | Tekilleştirmedeki 14 özniteliği aynı olan satırların grup kimliği; sıralı gruplama ile her çalıştırmada aynı numara | Kimlik | 0–44200 (eğitimde 35.361 grup) | 0,00 | `int32` | 926 | Meta. **Ayrım birimi:** aynı grup asla iki tarafa bölünmez. |
 | `row_id` | `main.parquet` | Ana verideki satır numarası | Kimlik | 0–44216 | 0,00 | `int64` | 926 | Meta. |
-| `n_events` | `main.parquet` | Bu (öznitelikler, `sus`) birleşiminin ham veride kaç kez geçtiği | Sayısal · sayım (oran) | 1–142.401 | 0,00 | `int64` | 1 | Meta. Duyarlılık analizinde ağırlık olarak kullanılacak. |
+| `n_events` | `main.parquet` | Bu (öznitelikler, `sus`) birleşiminin ham veride kaç kez geçtiği | Sayısal · sayım (oran) | 1–142.401 | 0,00 | `int64` | 1 | Meta. Tekrar sıklığını betimler. Model girdisi olarak kullanılmaz. `n_events` ağırlıklı değerlendirme kapsam dışı bırakıldı. |
 | `n_evil` | `main.parquet` | Birleşimin ham kayıtlarından kaçında `evil = 1` | Sayısal · sayım | 0–142.401 | 0,00 | `int64` | 0 | Meta, yalnızca betimleme. `evil`'den türediği için asla girdi olmaz. |
 | `n_hosts` | `main.parquet` | Birleşimin geçtiği farklı `hostName` sayısı | Sayısal · sayım | 1–11 | 0,00 | `int64` | 1 | Meta. Bir satırın birden fazla sunucudan gelebildiğini gösterir; bu yüzden `hostName` ana veride tek bir değer olarak tutulamaz. |
 | `n_source_files` | `main.parquet` | Birleşimin geçtiği farklı dosya sayısı | Sayısal · sayım | 1–3 | 0,00 | `int64` | 1 | Meta. |
