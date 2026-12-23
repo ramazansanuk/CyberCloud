@@ -136,7 +136,7 @@ girdi olması zaten sızıntı olurdu (`n_evil`, `label_conflict`).
 | `sus` | var | var | var | hayır (hedef) |
 | `evil` | var | var | yok (`n_evil` var) | hayır (sızıntı) |
 | `eventName` | var | var | var | hayır (okunabilirlik) |
-| `hostName`, `timestamp` | var | var | yok | hayır (yalnızca ablation; tasarım açık, CLAUDE.md §5.5) |
+| `hostName`, `timestamp` | var | var | yok | hayır (yalnızca ablation; tasarım açık, proje_kararlari.md §5.5) |
 | `stackAddresses` | var | yok (`stackDepth` var) | yok | hayır |
 | `threadId`, `args` | var | yok (okunmaz) | yok | hayır |
 | Yardımcı sütunlar (§3) | yok | kısmen | kısmen | hayır |

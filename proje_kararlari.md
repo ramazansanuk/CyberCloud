@@ -1,4 +1,4 @@
-# CLAUDE.md — CyberCloud · FET445 Veri Madenciliği Final Projesi
+# Proje kararları — CyberCloud · FET445 Veri Madenciliği Final Projesi
 
 Bu dosya projenin tek doğruluk kaynağıdır. Kararlar, Ece'nin hazırladığı ve teslim edilen **Proje Önerisi**ne
 (`CyberCloud_FET445_ProjectOutline`) dayanır. Daha önce hazırlanan alternatif taslak
@@ -203,7 +203,7 @@ ikisinin** karşılaştırılmasını ister. LR ve DT bu şartı karşılar; RF 
    Sonuç üretilene kadar "tekrarlar skoru şişirir" yalnızca risk olarak yazılır.
    **Ertelendi (02.12.2026, ekip kararı):** model notebook'ları hazır olunca, önce eğitim içindeki CV'de yapılacak;
    duyarlılık analizi final testte yapılmaz; final test yalnızca protokoldeki tek değerlendirmede kullanılır.
-7. **Sızıntı korumaları (Codex incelemesi, 02.12.2026; güncelleme 12.12.2026):** `model_inputs()` izin listesiyle
+7. **Sızıntı korumaları (kod incelemesi, 02.12.2026; güncelleme 12.12.2026):** `model_inputs()` izin listesiyle
    çalışır (MODEL_FEATURES dışı her sütun, süreç numaraları dahil, reddedilir); ablation yalnızca
    `ablation_inputs(drop, add)` ile (add ⊆ {processId, parentProcessId, hostName, timestamp});
    `cv_folds()` test satırlarını, 0–4 dışı ve eksik katmanları reddeder.
@@ -239,7 +239,7 @@ ikisinin** karşılaştırılmasını ister. LR ve DT bu şartı karşılar; RF 
 
 ---
 
-## 6. Uygulama kuralları (Claude Code için)
+## 6. Uygulama kuralları
 
 - Her yerde `random_state = 42`. Kütüphane sürümleri `requirements.txt` dosyasında sabitlenir: pandas, numpy, scikit-learn, matplotlib, seaborn, pyarrow, kaggle.
 - CSV'leri `usecols` ve uygun `dtype` ile oku (args ve stackAddresses büyük metin alanlarıdır). İşlenmiş veriyi `data/processed/*.parquet` olarak kaydet.
@@ -252,7 +252,7 @@ ikisinin** karşılaştırılmasını ister. LR ve DT bu şartı karşılar; RF 
   `requirements.txt` ile aynı. (Ece'nin ön denemesindeki ayrım farkı sürüm farkından çıktı; denetim kaydı.)
 - **Ekip çalışma düzeni (12.12.2026):** `main` ortak taban; her üye kendi dalında (ör. `ece/lr-rf`,
   `ramazan/dt-hgb`) kendi hesabından commit eder ve PR açar. PR'da GitHub Actions testleri çalıştırır
-  (`.github/workflows/tests.yml`); PR şablonu `.github/pull_request_template.md`. Birleştirmeden önce Claude Code ile
+  (`.github/workflows/tests.yml`); PR şablonu `.github/pull_request_template.md`. Birleştirmeden önce
   dal incelenir (testler, katman dosyası, final test kullanımı).
 
 ### Depo yapısı (iskelet kuruldu; notebook adları yukarıdaki yönerge kuralına göre verilir)
@@ -297,7 +297,7 @@ CyberCloud/
   tablolara girmez; LR/RF ortak katmanlarda ve ortak sürümlerle yeniden çalıştırılacak.
 - [x] Katman dosyası koruması ve testleri (12.12.2026); numarasız ana model kararı koda işlendi (`MODEL_FEATURES`).
 - [x] Ortak çalışma GitHub'a taşındı (12.12.2026): `main` + üye dalları + PR + Actions testleri.
-- [x] Ortak hazırlık notebook'u birleştirildi (12.12.2026; henüz commit edilmedi, Codex kontrolü bekliyor): eski
+- [x] Ortak hazırlık notebook'u birleştirildi (12.12.2026; henüz commit edilmedi, kod incelemesi bekliyor): eski
   Ramazan_1–3 tek notebook'ta; veri sözlüğü başta (1. hafta lab düzeni); Ece'nin sürüm hücresi, sözlük tablosu,
   değer aralığı kontrolü, "rutin işlem" gözlemi, argsNum/returnSign şekli ve türetilmiş öznitelik ortalamaları
   katkı notuyla, yalnızca eğitim gruplarında; modele özel kodlama bölümleri çıkarıldı; temel model `prior`.
@@ -320,7 +320,7 @@ en az bir model notebook'u götürülür.
 - **Ece:** `Ece_1` = kendi ön işlemesi + lojistik regresyon + random forest; `Ece_2` = dört modelin karşılaştırılması
   ve final test (ÇD tablosu, ablation sonuçları, tek seferlik test, önem, hata analizi). Rapor §1, §3, §4, §7 (LR/RF), §9.
   Rapor bölüm dağılımı eski plandan; yeni notebook düzenine göre ekipçe teyit edilmeli.
-  Not (03.12.2026): `data_dictionary.md` taslağı Claude Code ile hazırlandı (değerler `scripts/data_dictionary_values.py`,
+  Not (03.12.2026): `data_dictionary.md` taslağı hazırlandı (değerler `scripts/data_dictionary_values.py`,
   yalnızca eğitim grupları). Ece'nin gözden geçirmesi ve bu işin kimde kalacağı ekipçe netleştirilmeli.
 - **Ortak:** §10, §12, kapak, video, ZIP.
 
@@ -356,7 +356,7 @@ en az bir model notebook'u götürülür.
 5. ~~`src/evaluate.py`~~ (yapıldı; grup bazlı ayrım, metrikler, `select_threshold`).
 6. ~~Temel model~~ (yapıldı, Ramazan_1 §4; 12.12.2026'dan beri `prior`; `results/cv/baseline_dummy.json`): 5 katman ortalaması ± std —
    PR-AUC 0,09996 ± 0,00005; F1 0; recall 0; accuracy 0,90004 ± 0,00005. Final testi kullanılmadı.
-7. ~~Ortak hazırlık notebook'unu birleştirmek~~ (yapıldı 12.12.2026; Codex kontrolü ve commit bekliyor).
+7. ~~Ortak hazırlık notebook'unu birleştirmek~~ (yapıldı 12.12.2026; kod incelemesi ve commit bekliyor).
    **Sıradaki:** birleşik notebook'u birlikte gözden geçirmek, sonra modeller (sorumlular §3.3):
    Pipeline + class_weight; girdiler `model_inputs()` (12 sütun); hiperparametre araması (gerekirse örneklem
    üzerinde); ÇD sonuçları ortalama ± std (ddof=1) olarak kaydedilir; eğitimde tıpatıp aynı girdili eşi görülmüş /

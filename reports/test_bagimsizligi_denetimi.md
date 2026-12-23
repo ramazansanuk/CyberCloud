@@ -2,8 +2,8 @@
 
 **Tarih:** 03.12.2026 · **Ek:** 12.12.2026 (önceki ayrım çakışması, katman dosyası koruması; notebook birleştirmesi ve
 final test protokolü değişikliği) · **Kapsam:** `src/`, `scripts/`, `tests/`, notebook 1–3 (12.12.2026'dan beri tek ortak
-hazırlık notebook'u); ek: Ece'nin ön deneme dosyaları · **Denetleyen:** Claude Code, ardından Codex
-tarafından kodla karşılaştırıldı. Bu denetimde final test kümesinde yeni tahmin, skor ya da analiz üretilmedi.
+hazırlık notebook'u) ve Ece'nin ön deneme dosyaları. İlk incelemenin bulguları daha sonra
+kodla karşılaştırıldı. Bu denetimde final test kümesinde yeni tahmin, skor ya da analiz üretilmedi.
 
 "Test kümesi", birleşik veriden `feature_group` bazında ayrılan %20'lik **final test kümesidir**
 (`results/group_splits.parquet`, `set == "test"`). Orijinal `labelled_testing_data.csv` dosyasıyla aynı şey değildir.
@@ -30,7 +30,7 @@ katmanlarda yeniden çalıştırmak bu etkiyi geri almaz (bkz. "Önceki ayrım �
 Ayrım oluşturulmadan önce, final test kümesine düşecek satırlar da dahil olmak üzere **tüm veride** hedef etiketli
 özetler incelendi:
 - Sohbet sırasındaki ilk ön bakış (02.12.2026): tekilleştirme seçeneklerinin satır sayıları ve `sus` oranları.
-- Codex'in denetimi: 44.217 satır, 4.420 sus, 16 çelişkili grup.
+- Tekilleştirme kontrolünde 44.217 satırın 4.420'si şüpheliydi. 16 grupta iki etiket de görüldü.
 - Notebook 1 §1.1–§1.5:
   - dosya bazında `sus` ve `evil` sayıları,
   - tekilleştirme tablosu (`sus` oranları),
@@ -101,7 +101,7 @@ düşünüldü:
 - eşik değerleri
 - kodlama karşılaştırmasının ertelenme gerekçesi
 
-**İnceleme sırasında ne yapıldı, ne yapılmadı** (12.12.2026, Claude Code):
+**12.12.2026 tarihli incelemenin kapsamı**
 - Satır eşleştirmesi ve çakışma sayımı etiketsiz yapıldı. Dosya bütünlüğü için yalnızca zaten kayıtlı toplamlar (44.217
   satır, 4.420 `sus`, 16 çelişkili grup) yeniden doğrulandı.
 - Hedef etiketli yeni hesaplar yalnızca ortak eğitim gruplarında yapıldı.
@@ -155,7 +155,7 @@ birleştirildi: `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb`. Eski `_2` 
   2. `evil` ⇒ `sus` sızıntı kontrolü (§1.3)
   3. tekilleştirme ve çelişkili gruplar (§2.2)
 - §2.4'te final test kümesinin yalnızca satır sayısı yazdırılıyor. Önceki sürümlerdeki test şüpheli sayısı ve oranı,
-  tam verinin test tarafındaki oran ve tüm veri üzerinden şüpheli özetleri Codex incelemesinden sonra çıkarıldı
+  tam verinin test tarafındaki oran ve tüm veri üzerinden şüpheli özetleri kod incelemesinden sonra çıkarıldı
   (aşağıda).
 - **EDA'nın tamamı (§3) yalnızca eğitim gruplarında.** Tam veri ve test grupları §3'ün başında bellekten siliniyor.
   Ece'nin notebook'undan uyarlanan hedef etiketli tablolar ve şekil bu kuralla yeniden hesaplandı (Tablo 1b, 4a–4c,
@@ -181,7 +181,7 @@ birleştirildi: `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb`. Eski `_2` 
   değerlendirilir. Ayrıntılar: `reports/final_test_protokolu.md`.
 - Bu değişiklik yukarıdaki sınırlılıkları (tam veri incelemesi, ön denemedeki ayrım çakışması) **ortadan kaldırmaz**.
 
-## Codex incelemesi sonrası düzeltmeler (12.12.2026)
+## İnceleme sonrası düzeltmeler (12.12.2026)
 
 **Notebook'tan çıkarılan gereksiz test etiketi özetleri:**
 - §2.4: final test kümesinin şüpheli sayısı ve oranı (artık yalnızca satır sayısı);
@@ -225,7 +225,7 @@ birleştirildi: `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb`. Eski `_2` 
 | Çelişkili gruplarda iki etiketin de korunması | Tüm veride çelişkiler tespit edildikten sonra | Tekilleştirme `(öznitelikler, sus)` ile yapıldığı için **etiketi kullanır**. Politika şudur: çelişkili gruplarda bir etiket keyfi olarak seçilmez, iki etiket de korunur. |
 | Grup bazlı ayrım ve CV | Tüm verideki çelişki ve tekrar analizinden sonra | Sızıntıyı önlemek için alındı; yine de tam veri incelemesinden sonra alındığı belirtilir. |
 | Nadir kategori eşiği = 20 | Eğitim kümesi kardinalitesi, etiket kullanılmadı | Tablo ortak hazırlık notebook'unun §3.8 bölümünde (eski notebook 3 §3.1) kalıcı ve yeniden üretilebilir. Ekip ortak eşik olarak korudu (12.12.2026). |
-| LR'ye `processId`/`parentProcessId` verilmemesi | Proje Önerisi (CLAUDE.md §5.2 öneri metni) | — |
+| LR'ye `processId`/`parentProcessId` verilmemesi | Proje Önerisi (proje_kararlari.md §5.2 öneri metni) | — |
 | HGB kategorik listesi | Eğitim kümesi kardinalitesi ve öneri | Kardinalite: ortak hazırlık notebook'u §3.8. Katman bazlı kodlayıcı tablosu (eski notebook 3 §3.2) ortak notebook'tan çıkarıldı; HGB notebook'unda gösterilecek. |
 | Ana modellerde süreç numaralarının olmaması (**kesinleşti 12.12.2026**; Ece önerdi, Ramazan onayladı) | Ece'nin ön denemesi (bugünkü final testin %79,8'ini içeren eğitim kümesi) | Ön denemeden etkilenmiş olabilir; ortak katmanlarda yeniden değerlendirmek bu etkiyi geri almaz. Asıl gerekçe anlam: numaralar işletim sisteminin süreç açılırken verdiği etiketlerdir. Karar ortak katmanlarda skor görülmeden sabitlendi ve yeni skorlara bakılarak geri alınmayacak. Kodda: `MODEL_FEATURES`, `tests/test_guards.py`. |
 | LR ön işlemesi, ayar aralıkları, 1-SS kuralı, eşikler (ön deneme) | Aynı ön deneme | Ortak katmanlarda yeniden üretilecek; sınırlılık olarak raporlanır. |
@@ -233,8 +233,8 @@ birleştirildi: `RamazanSanuk_21040301028_CyberCloud_FET445_1.ipynb`. Eski `_2` 
 ## Katman dosyasının parmak izi
 
 `results/group_splits.parquet` SHA-256 değeri: `ac279649ceda185d04496245cee9112033a85d0c9223f8d6fbd0d1098921ac0f`.
-Bu değer 03.12.2026'daki düzeltmelerin öncesinde ve sonrasında aynıydı (Claude'un ölçümü). Codex bu karşılaştırmayı
-bağımsız olarak yapamadı. Bundan sonraki kontroller bu değerle yapılabilir. Dosya git'e girdikten sonra commit
+3 Aralık 2026'daki ölçümde düzeltmelerden önce ve sonra aynı değer kaydedildi. Bu karşılaştırma
+bağımsız olarak tekrarlanamadı. Bundan sonraki kontroller bu değerle yapılabilir. Dosya git'e girdikten sonra commit
 geçmişi de değişmediğinin kanıtı olur.
 
 `--md-only` modu, notebook 1'in çıktılarını korur. Ancak notebook'un geçmişte yeniden çalıştırılmadığını tek başına

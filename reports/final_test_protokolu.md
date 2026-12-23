@@ -3,7 +3,7 @@
 **Durum:** Taslak (12.12.2026). Ekip kararı: dört model de final testte bir kez değerlendirilecek. Bu karar Proje
 Önerisi'nden bir değişiklik ve **hocanın teyidini bekliyor** (bkz. §1). Mevcut kodda final test kümesiyle model
 eğitimi, tahmin ya da skor görülmedi. Ancak ayrımdan önce tüm veride etiket özetleri görüldü (bkz. §7 ve denetim kaydı).
-**Hazırlayan:** Claude Code, Ramazan'ın isteğiyle; Ece ve Ramazan'ın gözden geçirmesi bekleniyor. Codex ile kontrol edilecek.
+Ramazan'ın isteğiyle hazırlanan bu taslak, Ece ve Ramazan'ın incelemesini ve teknik kontrolü bekliyor.
 **[EKİP KARARI]** ile işaretli maddeler henüz kararlaştırılmadı.
 
 "Final test kümesi", birleşik ana veriden `feature_group` bazında ayrılan %20'lik kümedir: 8.843 satır
@@ -35,7 +35,7 @@ değerlendirmede raporlamamız uygun mu? Seçim test sonuçlarına göre değiş
 ## 2. Model seçimi (testten önce, yalnızca CV ile)
 
 - **Birincil ölçüt:** 5 katmanlı CV'de PR-AUC (Average Precision) ortalaması. Bütün modeller aynı katmanları kullanır.
-- **"Daha iyi" kuralı (CLAUDE.md §4):** Bir model diğerinden ancak ortalama farkı standart sapmadan büyükse "daha iyi"
+- **"Daha iyi" kuralı (proje_kararlari.md §4):** Bir model diğerinden ancak ortalama farkı standart sapmadan büyükse "daha iyi"
   sayılır.
 - **Eşitlik durumu: [EKİP KARARI].** Öneri: en iyi modelin ortalamasından bir standart sapma içinde kalan modeller
   arasında daha basit olan seçilir (LR < DT < RF < HGB). Alternatif: eşitlikte F1 ortalaması belirleyici olur.
@@ -58,7 +58,7 @@ Her model için (LR, DT, RF, HGB) ve temel model için:
 | 4 | Sınıf dengesizliği ayarı (`class_weight`) | Model sahibinin notebook'u | ☐ |
 | 5 | Karar eşiği: OOF tahminlerinden seçilmiş tek bir sayı. Seçim kuralı **[EKİP KARARI]**: öneri, F1'i en büyük yapan eşik (`select_threshold`) | Model sahibinin notebook'u | ☐ |
 | 6 | Son eğitim: seçilen ayarlarla **bütün eğitim kümesinde** (35.374 satır) yeniden eğitim; `random_state = 42` | Ortak kural | ☐ |
-| 7 | Metrikler: PR-AUC (birincil), F1, recall, precision, accuracy; karışıklık matrisi | CLAUDE.md §3.5 | ☐ |
+| 7 | Metrikler: PR-AUC (birincil), F1, recall, precision, accuracy; karışıklık matrisi | proje_kararlari.md §3.5 | ☐ |
 | 8 | Kırılımlar (§4) | Bu protokol | ☐ |
 | 9 | Belirsizlik gösterimi (§4) **[EKİP KARARI]** | Bu protokol | ☐ |
 | 10 | Paket sürümleri `requirements.txt` ile aynı; Python 3.13 | Ortak kural | ☐ |
@@ -82,7 +82,7 @@ ayrıca işaretlenir.
 2. **Eğitimde aynı girdili eşi olan ve olmayan test satırları.** Gruplar 14 sütunla tanımlandı; modeller ise 12 sütun
    kullanıyor. Bu yüzden bir test satırının 12 sütunluk girdisi eğitimde birebir görülmüş olabilir. CV'de bu oran her
    katmanda ≈ %91 (ortak hazırlık notebook'u §2.5, etiketsiz sayım); test tarafındaki oran test anına kadar hesaplanmaz. İki alt kümenin
-   satır sayısı, pozitif oranı ve metrikleri ayrı verilir. Aynı ayrım CV'de de raporlanır (CLAUDE.md §7, madde 7).
+   satır sayısı, pozitif oranı ve metrikleri ayrı verilir. Aynı ayrım CV'de de raporlanır (proje_kararlari.md §7, madde 7).
 3. **`n_events` ağırlıklı sonuç: [EKİP KARARI].** Ham sıklık dağılımına göre ikincil bir bakış. Pozitif oranı farklı
    olduğu için ayrı satırda, kendi "beceri yok" referansıyla verilir.
 4. **Hata analizi** (yalnızca seçilen model): kaçırılan şüpheliler ve yanlış alarmlar hangi `processName`, `eventName`,

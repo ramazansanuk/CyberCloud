@@ -39,7 +39,7 @@ FEATURES = RAW_FEATURES + DERIVED_FEATURES  # 14 öznitelik: tekilleştirme ve g
 PROCESS_ID_FEATURES = ["processId", "parentProcessId"]
 MODEL_FEATURES = [c for c in FEATURES if c not in PROCESS_ID_FEATURES]  # 12 ana model girdisi
 
-# Türlerine göre (kodlama kararı 02.12.2026'da kapandı: CLAUDE.md §5.2 ve aşağıdaki ön işleme bölümü).
+# Türlerine göre (kodlama kararı 02.12.2026'da kapandı: proje_kararlari.md §5.2 ve aşağıdaki ön işleme bölümü).
 # Bu listeler verinin türlerini anlatır; CATEGORICAL_FEATURES süreç numaralarını da içerir (betimleme için).
 NUMERIC_FEATURES = ["argsNum", "returnValue", "stackDepth"]
 CATEGORICAL_FEATURES = ["processId", "parentProcessId", "userId", "mountNamespace",
@@ -123,7 +123,7 @@ def ablation_inputs(df: pd.DataFrame, drop: list[str] = (), add: list[str] = ())
 
 
 # ----------------------------------------------------------------------------------------------------------------
-# Ön işleme (karar 02.12.2026, CLAUDE.md §5.2): nadir kategori eşiği = en az 20 kayıt (MIN_FREQUENCY).
+# Ön işleme (karar 02.12.2026, proje_kararlari.md §5.2): nadir kategori eşiği = en az 20 kayıt (MIN_FREQUENCY).
 # Bütün kodlayıcılar Pipeline içinde kullanılır; her CV katmanında YALNIZCA o katmanın eğitim kısmından öğrenir.
 # Eğitimde 20'den az geçen (nadir) değerler tek bir "diğer" koduna/sütununa toplanır. Eğitimde hiç görülmemiş
 # (bilinmeyen) değerler kodlayıcıya göre farklı kodlanır:

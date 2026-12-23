@@ -520,7 +520,7 @@ pd.DataFrame(twin).set_index("katman")"""),
 **Projeye etkisi:**
 - "Ana veri her farklı girdiyi bir kez içerir" ifadesi yalnızca 14 sütun için doğru. Model açısından bir girdi, kaç farklı süreç numarasıyla görüldüyse ana veride o kadar satırla temsil ediliyor; bu da o girdiye ağırlık veriyor.
 - Grup bazlı ayrım, aynı 14 sütunluk birleşimin iki tarafa düşmesini engelliyor; **aynı model girdisinin iki tarafa düşmesini engellemiyor.** Bu yüzden CV skorları büyük ölçüde eğitimde birebir görülmüş girdiler üzerinde ölçülecek ve görülmemiş girdilere genellemeyi tek başına göstermeyecek.
-- Model notebook'larında CV sonuçları ayrıca iki alt kümede raporlanacak: eğitimde aynı girdisi olan ve olmayan doğrulama satırları (CLAUDE.md §7, madde 7; final test protokolü §4.2). Görülmemiş alt küme küçük olduğu için skorları daha oynak olacak.
+- Model notebook'larında CV sonuçları ayrıca iki alt kümede raporlanacak: eğitimde aynı girdisi olan ve olmayan doğrulama satırları (proje_kararlari.md §7, madde 7; final test protokolü §4.2). Görülmemiş alt küme küçük olduğu için skorları daha oynak olacak.
 - Ayrım ve tekilleştirme kararı değişmiyor; katman dosyası sabit. Bu durum bir sınırlılık olarak raporlanır (rapor §8.1, §10.2)."""),
 
     # ------------------------------------------------------------------------------------------ 3 EDA
