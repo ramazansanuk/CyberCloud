@@ -6,6 +6,16 @@ CyberCloud, bulut sunucularında gerçekleşen olayları inceleyerek şüpheli h
 
 FET445 Veri Madenciliği dersi kapsamında Ecenur Ünlü ve Ramazan Sanuk tarafından hazırlanmıştır (Güz 2026).
 
+## Proje Çıktıları
+
+| Çıktı | Bağlantı |
+|---|---|
+| Final proje raporu | [Raporu aç (PDF)](reports/CyberCloud_FET445_ProjectReport.pdf) |
+| PowerPoint sunumu | [Slaytları aç (PPTX)](presentation/CyberCloud_FET445_Presentation.pptx) |
+| Sesli sunum | [YouTube’da izle](https://youtu.be/Sc7muAC5hSI) |
+| Sunum videosu | [Video dosyasını aç (MP4)](presentation/CyberCloud_FET445_Presentation.mp4) |
+| BETH veri seti | [Veri arşivini aç (ZIP)](data/beth_veri_seti.zip) |
+
 ## Neden CyberCloud?
 
 Bir sunucuda gün içerisinde binlerce olay gerçekleşir. Dosyalar açılır, programlar çalıştırılır ve ağ bağlantıları kurulur. Tüm bu kayıtların tek tek incelenmesi oldukça zordur.
@@ -133,6 +143,7 @@ streamlit run dashboard/app.py --server.address localhost
 | [dashboard](dashboard/) | Streamlit arayüzü |
 | [results](results/) | Model ve test sonuçları |
 | [reports](reports/) | Raporlar, grafikler ve değerlendirmeler |
+| [presentation](presentation/) | PowerPoint sunumu ve sesli sunum videosu |
 | [src](src/) | Ortak Python kodları |
 | [scripts](scripts/) | Veri indirme ve yardımcı işlemler |
 | [tests](tests/) | Otomatik testler |
